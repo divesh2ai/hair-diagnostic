@@ -54,6 +54,8 @@ const TRANSLATED_LOCALES = ASSESSMENT_LOCALES.filter(
 const SCRIPTS: Record<string, RegExp> = {
   hi: /[ऀ-ॿ]/, // Devanagari
   mr: /[ऀ-ॿ]/, // Devanagari (shared with Hindi — different language, same script)
+  pa: /[਀-੿]/, // Gurmukhi
+  te: /[ఀ-౿]/, // Telugu
 };
 
 describe('protocol fixture', () => {

@@ -21,9 +21,13 @@ import type { Question, QuestionOption } from '@/types/questionnaire';
 
 import { hiContent } from './content/hi';
 import { mrContent } from './content/mr';
+import { paContent } from './content/pa';
+import { teContent } from './content/te';
 import { en } from './locales/en';
 import { hi } from './locales/hi';
 import { mr } from './locales/mr';
+import { pa } from './locales/pa';
+import { te } from './locales/te';
 import {
   DEFAULT_ASSESSMENT_LOCALE,
   type AssessmentContentPack,
@@ -31,7 +35,7 @@ import {
   type AssessmentLocale,
 } from './types';
 
-export const DICTIONARIES: Record<AssessmentLocale, AssessmentDictionary> = { en, hi, mr };
+export const DICTIONARIES: Record<AssessmentLocale, AssessmentDictionary> = { en, hi, mr, pa, te };
 
 /**
  * Content packs by locale. `en` is intentionally absent — English display text
@@ -40,6 +44,8 @@ export const DICTIONARIES: Record<AssessmentLocale, AssessmentDictionary> = { en
 export const CONTENT_PACKS: Partial<Record<AssessmentLocale, AssessmentContentPack>> = {
   hi: hiContent,
   mr: mrContent,
+  pa: paContent,
+  te: teContent,
 };
 
 type Vars = Record<string, string | number>;
