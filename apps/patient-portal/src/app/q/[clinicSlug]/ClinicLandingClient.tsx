@@ -18,6 +18,7 @@ import {
   Stethoscope,
 } from 'lucide-react';
 
+import { ClinicianProfileCard } from '@/components/clinic/ClinicianProfileCard';
 import { LocaleSwitcherV3 } from '@/components/questionnaire/v3';
 import type { ClinicLandingData } from '@/lib/clinics/getClinicLandingData';
 
@@ -455,100 +456,21 @@ export default function ClinicLandingClient({ clinic }: ClinicLandingClientProps
         </div>
       </section>
 
-      {/* ── ABOUT / CLINICIAN ──────────────────────────────────── */}
-      <section id="about" className="relative py-24">
-        <div className="mx-auto w-full max-w-5xl px-6">
-          <motion.div
-            {...fadeUp}
-            className="relative overflow-hidden rounded-[2rem] border p-8 md:p-12"
-            style={{ borderColor: LINE, background: PANEL }}
-          >
-            <div
-              className="pointer-events-none absolute -right-32 -top-32 h-72 w-72 rounded-full blur-3xl"
-              style={{ background: 'rgba(217,188,122,0.1)' }}
-            />
-
-            <p className="text-[10.5px] font-semibold uppercase tracking-[0.3em]" style={{ color: GOLD }}>
-              — About Us —
-            </p>
-
-            {clinic.leadDoctor ? (
-              <div className="relative mt-6 grid gap-8 md:grid-cols-[150px_1fr] md:items-start">
-                {clinic.leadDoctor.photoUrl ? (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src={clinic.leadDoctor.photoUrl}
-                    alt={clinic.leadDoctor.name}
-                    className="h-32 w-32 rounded-full border object-cover md:h-36 md:w-36"
-                    style={{ borderColor: 'rgba(219,197,140,0.4)' }}
-                  />
-                ) : (
-                  <div
-                    className="flex h-32 w-32 items-center justify-center rounded-full border md:h-36 md:w-36"
-                    style={{ borderColor: 'rgba(219,197,140,0.4)', background: 'rgba(8,18,9,0.5)' }}
-                  >
-                    <Stethoscope className="h-11 w-11" style={{ color: MUTED }} />
-                  </div>
-                )}
-                <div className="min-w-0">
-                  <h3
-                    className="font-[family-name:var(--font-fraunces)] text-[26px] font-medium leading-tight md:text-[32px]"
-                    style={{ color: CREAM }}
-                  >
-                    {clinic.leadDoctor.name}
-                  </h3>
-                  {clinic.leadDoctor.credentials && (
-                    <p className="mt-1 text-[11.5px] uppercase tracking-[0.18em]" style={{ color: GOLD }}>
-                      {clinic.leadDoctor.credentials}
-                    </p>
-                  )}
-                  {clinic.leadDoctor.specialization && (
-                    <p className="mt-1 text-[14px]" style={{ color: MUTED }}>
-                      {clinic.leadDoctor.specialization}
-                    </p>
-                  )}
-                  {clinic.leadDoctor.bio && (
-                    <p className="mt-5 text-[14.5px] leading-[1.75]" style={{ color: MUTED }}>
-                      {clinic.leadDoctor.bio}
-                    </p>
-                  )}
-                  {(clinic.address || clinic.tagline) && (
-                    <div className="mt-6 space-y-2 border-t pt-5" style={{ borderColor: LINE }}>
-                      {clinic.tagline && (
-                        <p className="text-[13px] italic leading-relaxed" style={{ color: MUTED }}>
-                          &ldquo;{clinic.tagline}&rdquo;
-                        </p>
-                      )}
-                      {clinic.address && (
-                        <p className="text-[11px] uppercase tracking-[0.18em]" style={{ color: 'rgba(214,222,208,0.4)' }}>
-                          {clinic.address}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div className="relative mt-6">
-                <h3
-                  className="font-[family-name:var(--font-fraunces)] text-[26px] font-medium leading-tight md:text-[32px]"
-                  style={{ color: CREAM }}
-                >
-                  {clinic.name}
-                </h3>
-                {clinic.tagline && (
-                  <p className="mt-3 text-[14.5px] italic leading-relaxed" style={{ color: MUTED }}>
-                    &ldquo;{clinic.tagline}&rdquo;
-                  </p>
-                )}
-                {clinic.address && (
-                  <p className="mt-4 text-[11px] uppercase tracking-[0.18em]" style={{ color: 'rgba(214,222,208,0.4)' }}>
-                    {clinic.address}
-                  </p>
-                )}
-              </div>
-            )}
-          </motion.div>
+      {/* ── YOUR DOCTOR ─────────────────────────────────────────── */}
+      <section
+        id="about"
+        className="relative py-24"
+        style={clinic.profileTheme === 'royal' ? { background: 'linear-gradient(180deg, #081209 0%, #070D33 18%, #070D33 82%, #081209 100%)' } : undefined}
+      >
+        <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+          <ClinicianProfileCard
+            theme={clinic.profileTheme}
+            clinicName={clinic.name}
+            clinicAddress={clinic.address}
+            clinicTagline={clinic.tagline}
+            doctor={clinic.leadDoctor}
+            onStartAssessment={startAssessment}
+          />
         </div>
       </section>
 

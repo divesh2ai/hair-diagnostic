@@ -3,6 +3,13 @@ import { unstable_cache } from 'next/cache';
 
 import { prisma } from '@/lib/prisma';
 
+import {
+  getClinicianProfileTheme,
+  resolveLeadDoctorPublicProfile,
+  type ClinicianProfileTheme,
+  type PersistedLeadDoctor,
+} from './clinicianPublicProfileContent';
+
 /**
  * Public fields the patient-facing clinic landing page is allowed to render.
  * Do NOT widen this shape without checking the client component AND confirming
@@ -16,6 +23,8 @@ export interface LeadDoctorPublicProfile {
   credentials: string | null;
   photoUrl: string | null;
   bio: string | null;
+  /** Official external profile page, from configured content only. */
+  profileUrl: string | null;
 }
 
 export interface ClinicLandingData {
@@ -34,7 +43,14 @@ export interface ClinicLandingData {
   tagline: string | null;
   isActive: boolean;
   leadDoctor: LeadDoctorPublicProfile | null;
+  /** Colour theme for the "Your Doctor" card (configured per clinic). */
+  profileTheme: ClinicianProfileTheme;
 }
+
+/** Shape stored in the cache: persisted columns only, never merged content. */
+type CachedClinicLanding = Omit<ClinicLandingData, 'leadDoctor' | 'profileTheme'> & {
+  leadDoctor: PersistedLeadDoctor | null;
+};
 
 /** URL-safe slug: lowercase, trimmed, alphanumeric + hyphen + underscore. */
 const SAFE_SLUG_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
@@ -54,7 +70,7 @@ export function clinicCacheTag(slug: string): string {
  * Uncached lookup — always hits Postgres. Callers should prefer the cached
  * wrapper (`getClinicLandingData`) for read paths.
  */
-async function fetchClinicLandingUncached(slug: string): Promise<ClinicLandingData | null> {
+async function fetchClinicLandingUncached(slug: string): Promise<CachedClinicLanding | null> {
   const clinic = await prisma.clinic.findUnique({
     where: { slug },
     select: {
@@ -112,5 +128,15 @@ export async function getClinicLandingData(rawSlug: string): Promise<ClinicLandi
     },
   );
 
-  return cached();
+  const data = await cached();
+  if (!data) return null;
+
+  // Merge configured public-profile content AFTER the cache, so it is pinned
+  // to this clinic's slug + its current lead doctor, and persisted (approved)
+  // Doctor fields always take precedence over it.
+  return {
+    ...data,
+    leadDoctor: data.leadDoctor ? resolveLeadDoctorPublicProfile(data.slug, data.leadDoctor) : null,
+    profileTheme: getClinicianProfileTheme(data.slug),
+  };
 }

@@ -29,6 +29,8 @@ const fraunces = Fraunces({
   variable: "--font-fraunces",
   subsets: ["latin"],
   axes: ["opsz", "SOFT", "WONK"],
+  // Italic is used for clinician names on the clinic landing page.
+  style: ["normal", "italic"],
 });
 
 const jakarta = Plus_Jakarta_Sans({
