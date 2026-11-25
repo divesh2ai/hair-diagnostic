@@ -6,7 +6,7 @@ import { Loader2, Minus, Plus } from "lucide-react";
 // THE cart purchase surface — the single place purchase quantities are
 // recorded (patient link or clinic, same component). For every doctor-approved
 // kit it shows: prescribed · bought earlier · buying now (0..pending stepper) ·
-// pending for follow-up.
+// pending for follow-up. Nothing is pre-selected: every kit starts at 0.
 //
 // Saving records the boxes bought now and keeps everything else pending for
 // the next follow-up visit, in the database. There is no collection, receipt
@@ -51,9 +51,11 @@ export function CartPurchasePanel({
   const apply = useCallback((data: { lines?: LineState[]; purchases?: PurchaseRecord[] }) => {
     if (data.lines) {
       setLines(data.lines);
-      // Default "buying now" to everything still pending — lower it for a
-      // partial purchase, or set 0 to buy nothing today.
-      setBuyNow(Object.fromEntries(data.lines.map((l) => [l.kitId, l.remainingBoxes])));
+      // "Buying now" always starts at 0 — on load AND after every save — so a
+      // purchase is only ever recorded for boxes someone explicitly selected.
+      // (Defaulting to the pending quantity meant a second click on Save
+      // silently bought every remaining kit.)
+      setBuyNow(Object.fromEntries(data.lines.map((l) => [l.kitId, 0])));
     }
     if (data.purchases) setPurchases(data.purchases);
   }, []);
@@ -126,14 +128,14 @@ export function CartPurchasePanel({
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-stone-200 bg-white">
-        <table className="w-full min-w-[34rem] text-sm">
+        <table className="w-full min-w-[30rem] text-sm">
           <thead className="bg-stone-50 text-left text-xs uppercase tracking-wide text-slate-500">
             <tr>
               <th className="px-3 py-2 font-medium">Kit</th>
               <th className="px-3 py-2 text-right font-medium">Prescribed</th>
-              <th className="px-3 py-2 text-right font-medium">Bought earlier</th>
+              <th className="px-3 py-2 text-right font-medium">Bought before</th>
               <th className="px-3 py-2 text-center font-medium">Buying now</th>
-              <th className="px-3 py-2 text-right font-medium">Pending for follow-up</th>
+              <th className="px-3 py-2 text-right font-medium">Pending (follow-up)</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-stone-100">
