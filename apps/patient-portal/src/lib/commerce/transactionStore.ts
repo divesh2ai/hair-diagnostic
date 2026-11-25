@@ -2,7 +2,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { assertPurchasingEnabled } from "./purchasingGate";
 import { guardedPurchase } from "./purchaseStore";
-import { CheckoutError, priceSelection, sameSelection, validTransactionKey, type CheckoutLine, type CheckoutSelection } from "./partialCheckout";
+import { CheckoutError, cartLineState, normaliseCartSelection, priceSelection, sameSelection, validTransactionKey, type CartLineState, type CheckoutLine } from "./partialCheckout";
 import { DEFAULT_KIT_QUANTITY } from "./kitQuantity";
 import { deriveLineState, type KitPurchaseEventType, type KitPurchaseLineStatus } from "./kitPurchaseModel";
 
@@ -51,20 +51,53 @@ async function assertAvailable(tx: Tx, clinicId: string, intentId: string, lines
   }
 }
 
+function prescribedBoxesFor(quantities: unknown, kitId: string): number {
+  const raw = quantities && typeof quantities === "object" ? (quantities as Record<string,unknown>)[kitId] : null;
+  return typeof raw === "number" && Number.isSafeInteger(raw) && raw > 0 ? raw : DEFAULT_KIT_QUANTITY;
+}
+
+/**
+ * Persist one purchase line per doctor-approved kit, carrying the PRESCRIBED
+ * box count and the patient. This is what makes unpurchased quantities durable
+ * "pending kits": remaining = prescribed − confirmed purchases, derived from
+ * rows in the database rather than from browser state. ON CONFLICT DO NOTHING
+ * means an existing line (and its original prescribed count) is never
+ * overwritten, and retries never duplicate.
+ */
+async function materialisePrescribedLines(tx: Tx, clinicId: string, intentId: string,
+  order: {assessmentId:string; patientId:string; kitIds:string[]; quantities:unknown}) {
+  for (const kitId of order.kitIds) {
+    await tx.$executeRaw`INSERT INTO "KitPurchaseLine" (id,"kitOrderIntentId","clinicId","assessmentId","patientId","kitId","kitLabel","recommendedBoxes","updatedAt")
+      VALUES (${crypto.randomUUID()},${intentId},${clinicId},${order.assessmentId},${order.patientId},${kitId},${kitId},${prescribedBoxesFor(order.quantities,kitId)},NOW())
+      ON CONFLICT ("kitOrderIntentId","kitId") DO NOTHING`;
+  }
+}
+
+/**
+ * Save the cart. `selection` holds the quantity bought NOW per kit (0 allowed).
+ * Every prescribed kit is persisted as a purchase line first, so whatever is
+ * not bought now stays pending against the same patient. A non-empty selection
+ * becomes one PENDING transaction awaiting clinic collection; an all-zero save
+ * records no transaction (nothing to collect) but still persists the pending
+ * kits. Retries with the same clientTransactionId return the original row.
+ */
 export async function createPurchaseTransaction(input: { clinicId:string; intentId:string; clientTransactionId:unknown; selection:unknown }) {
   assertPurchasingEnabled();
   if (!validTransactionKey(input.clientTransactionId)) throw new CheckoutError("invalid_transaction_id",400);
   const key = input.clientTransactionId;
   return guardedPurchase(() => prisma.$transaction(async tx => {
     const order = await lockedOrder(tx,input.clinicId,input.intentId);
+    const wanted = normaliseCartSelection(order.kitIds,input.selection);
+    await materialisePrescribedLines(tx,input.clinicId,input.intentId,order);
     const [prior] = await tx.$queryRaw<PurchaseTransaction[]>`SELECT * FROM "KitPurchaseTransaction"
       WHERE "clinicId"=${input.clinicId} AND "kitOrderIntentId"=${input.intentId} AND "clientTransactionId"=${key}`;
     // Compare the original selection before re-pricing a retry: history is immutable.
     if (prior) {
-      if (!Array.isArray(input.selection) || !sameSelection(prior.selection,input.selection as CheckoutSelection[])) throw new CheckoutError("idempotency_conflict");
-      return {transaction:prior,created:false};
+      if (!sameSelection(prior.selection,wanted)) throw new CheckoutError("idempotency_conflict");
+      return {transaction:prior as PurchaseTransaction|null,created:false};
     }
-    const priced = priceSelection(order.kitIds,input.selection);
+    if (wanted.length === 0) return {transaction:null as PurchaseTransaction|null,created:false};
+    const priced = priceSelection(order.kitIds,wanted);
     const pending = await tx.$queryRaw<Array<{id:string}>>`SELECT id FROM "KitPurchaseTransaction" WHERE "clinicId"=${input.clinicId}
       AND "kitOrderIntentId"=${input.intentId} AND status='PENDING'`;
     if (pending.length) throw new CheckoutError("pending_checkout_exists");
@@ -76,8 +109,42 @@ export async function createPurchaseTransaction(input: { clinicId:string; intent
     const [transaction] = await tx.$queryRaw<PurchaseTransaction[]>`INSERT INTO "KitPurchaseTransaction"
       (id,"kitOrderIntentId","clinicId","assessmentId","clientTransactionId",selection,"amountMinor")
       VALUES (${id},${input.intentId},${input.clinicId},${order.assessmentId},${key},${JSON.stringify(priced.lines)}::jsonb,${priced.amountMinor}) RETURNING *`;
-    return {transaction,created:true};
+    return {transaction:transaction as PurchaseTransaction|null,created:true};
   }, {timeout:15000}));
+}
+
+/**
+ * The cart's per-kit view of one order: prescribed / purchased / awaiting
+ * clinic collection / remaining for follow-up. Read-only; everything is
+ * derived from persisted lines, events and transactions.
+ */
+export async function cartPurchaseState(clinicId: string, intentId: string): Promise<{lines: CartLineState[]; transactions: PurchaseTransaction[]}> {
+  return guardedPurchase(async () => {
+    const [order] = await prisma.$queryRaw<Array<{kitIds:string[]; quantities:unknown}>>`
+      SELECT "kitIds", quantities FROM "KitOrderIntent" WHERE id=${intentId} AND "clinicId"=${clinicId}`;
+    if (!order) throw new CheckoutError("not_found",404);
+    const lines = await prisma.$queryRaw<Array<{id:string; kitId:string; recommendedBoxes:number; lineStatus:KitPurchaseLineStatus}>>`
+      SELECT id,"kitId","recommendedBoxes","lineStatus"::text AS "lineStatus" FROM "KitPurchaseLine"
+      WHERE "clinicId"=${clinicId} AND "kitOrderIntentId"=${intentId}`;
+    const events = lines.length ? await prisma.$queryRaw<Array<{kitPurchaseLineId:string; eventType:KitPurchaseEventType; boxes:number|null; occurredAt:Date}>>`
+      SELECT e."kitPurchaseLineId",e."eventType"::text AS "eventType",e.boxes,e."occurredAt" FROM "KitPurchaseEvent" e
+      JOIN "KitPurchaseLine" l ON l.id=e."kitPurchaseLineId"
+      WHERE e."clinicId"=${clinicId} AND l."kitOrderIntentId"=${intentId}` : [];
+    const transactions = await listPurchaseTransactions(clinicId,intentId);
+    const awaiting = new Map<string,number>();
+    for (const t of transactions) if (t.status === "PENDING") for (const l of t.selection) awaiting.set(l.kitId,(awaiting.get(l.kitId)??0)+l.boxes);
+    const byKit = new Map(lines.map(l=>[l.kitId,l]));
+    return {transactions, lines: order.kitIds.map(kitId => {
+      const line = byKit.get(kitId);
+      const prescribed = line?.recommendedBoxes ?? prescribedBoxesFor(order.quantities,kitId);
+      const status = line?.lineStatus ?? "RECOMMENDED";
+      const d = deriveLineState(prescribed,status,events.filter(e=>e.kitPurchaseLineId===line?.id)
+        .map(e=>({eventType:e.eventType,boxes:e.boxes,occurredAt:new Date(e.occurredAt).toISOString()})));
+      return cartLineState({kitId,prescribedBoxes:prescribed,purchasedBoxes:d.purchasedBoxes,
+        awaitingCollectionBoxes:awaiting.get(kitId)??0,externallyObtainedBoxes:d.externallyObtainedBoxes,
+        open:!["DECLINED","DISCONTINUED","SUBSTITUTED"].includes(d.status)});
+    })};
+  });
 }
 
 /** Clinic-counter evidence only. Does not initiate a gateway charge or refund. */

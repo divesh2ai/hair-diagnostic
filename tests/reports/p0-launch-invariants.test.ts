@@ -176,7 +176,7 @@ describe("patient cart — prescribed quantity is read-only", () => {
   });
 
   it("renders the doctor's quantity verbatim", () => {
-    expect(src).toMatch(/Qty \{li\.quantity\}/);
+    expect(src).toMatch(/Prescribed \{li\.quantity\}/);
   });
 });
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { PartialKitCheckout } from "@/components/doctor/PartialKitCheckout";
+import { CartPurchasePanel } from "@/components/commerce/CartPurchasePanel";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
@@ -190,7 +190,7 @@ export function ClinicOrderView({ cart: initial }: { cart: CartData }) {
     <div data-surface="doctor" className="v2-canvas min-h-screen">
       <div className="mx-auto max-w-xl px-4 py-8 sm:px-0">
         <header className="mb-5">
-          <p className="v2-eyebrow">Clinic order</p>
+          <p className="v2-eyebrow">Cart · doctor-approved prescription</p>
           <div className="mt-1.5 space-y-0.5 text-sm text-[color:var(--ink-secondary)]">
             {cart.patient?.name && <p className="font-medium text-[color:var(--ink-primary)]">{cart.patient.name}</p>}
             {cart.doctor?.name && <p>{cart.doctor.name}</p>}
@@ -226,7 +226,7 @@ export function ClinicOrderView({ cart: initial }: { cart: CartData }) {
             </span>
           </div>
           <div className="flex items-baseline justify-between">
-            <span className="text-base font-medium text-[color:var(--ink-primary)]">Order value</span>
+            <span className="text-base font-medium text-[color:var(--ink-primary)]">Full prescription value</span>
             {cart.subtotalMinor === null ? (
               <span className="text-sm font-medium" style={{ color: "var(--status-attention)" }}>
                 Pricing pending
@@ -244,8 +244,11 @@ export function ClinicOrderView({ cart: initial }: { cart: CartData }) {
             </p>
           )}
 
-          <PartialKitCheckout endpoint={`/api/doctor/orders/${cart.order.id}/transactions`} doctor
-            items={cart.lineItems.map(l=>({kitId:l.kitId,label:l.displayName??l.kitId,unitMinor:l.unitPriceMinor,maxBoxes:l.quantity}))} />
+        </div>
+
+        <div className="v2-card-elevated mt-4 p-4 sm:p-5">
+          <CartPurchasePanel clinic endpoint={`/api/doctor/orders/${cart.order.id}/transactions`}
+            kits={cart.lineItems.map((l) => ({ kitId: l.kitId, label: l.displayName ?? l.kitId, unitMinor: l.unitPriceMinor }))} />
         </div>
       </div>
     </div>
@@ -307,8 +310,8 @@ function ClinicOrderLine({
         )}
 
         <div className="mt-2.5 flex items-center gap-3">
-          <span className="text-xs font-medium text-[color:var(--ink-tertiary)]">Order quantity</span>
-          <span className="text-sm">{item.quantity} boxes recommended</span>
+          <span className="text-xs font-medium text-[color:var(--ink-tertiary)]">Prescribed</span>
+          <span className="text-sm">{item.quantity} box{item.quantity === 1 ? "" : "es"}</span>
         </div>
 
         <p className="mt-2 text-xs text-[color:var(--ink-tertiary)]">Approved treatment</p>

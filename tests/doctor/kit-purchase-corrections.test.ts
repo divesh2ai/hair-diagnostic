@@ -21,7 +21,6 @@ const PURCHASE_ROUTE = "apps/patient-portal/src/app/api/doctor/orders/[intentId]
 const NOTES_ROUTE = "apps/patient-portal/src/app/api/doctor/consultation-notes/route.ts";
 const PURCHASE_STORE = "apps/patient-portal/src/lib/commerce/purchaseStore.ts";
 const HISTORY_ROUTE = "apps/patient-portal/src/app/api/doctor/patients/[id]/treatment-history/route.ts";
-const TRACKER = "apps/patient-portal/src/components/doctor/KitPurchaseTracker.tsx";
 
 describe("idempotency payload comparison (incl. date + reason)", () => {
   const base: EventPayloadIdentity = {

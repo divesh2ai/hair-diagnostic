@@ -166,7 +166,7 @@ export function PatientTreatmentHistory({
                     The dashboard history is read-only, but the doctor must be able
                     to act on it in one step at the next visit — continue, revise or
                     discontinue the kits that are still open or deferred. Recording
-                    lives on the review screen's KitPurchaseTracker, so this is the
+                    lives in the cart (CartPurchasePanel), so this is the
                     direct route to it, shown only when there is something to act on
                     (an open or deferred kit). A min 44px touch target keeps it usable
                     on a phone at the chairside.

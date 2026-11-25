@@ -6,7 +6,7 @@ import type { Consultation, TreatmentPhase } from "@shared/types/consultation";
 import { KitLineupEditor, type SavedConsultation } from "../KitLineupEditor";
 import { TopicalsCard } from "@/components/consultation";
 import { ProductImage } from "@/components/kits/ProductImage";
-import { PartialKitCheckout } from "@/components/doctor/PartialKitCheckout";
+import Link from "next/link";
 import { useKitCatalog } from "@/lib/doctor/kitCatalog";
 import {
   buildProtocolItems,
@@ -15,7 +15,6 @@ import {
 import { getKitPrice, formatInrFromMinor } from "@/lib/commerce/kitPricing";
 import {
   EVENT_LABEL,
-  RecordForm,
   STATUS_LABEL,
   fmtDate,
   fmtINR,
@@ -124,13 +123,11 @@ export function ProtocolSection({
   const [error, setError] = useState<string | null>(null);
 
   // Which kit's purchase recorder is open. Only one at a time, keyed by kitId.
-  const [openPurchaseKit, setOpenPurchaseKit] = useState<string | null>(null);
 
   // The purchase ledger is present only once the approved order exists; before
   // that it is idle (no lines). `hasLedger` gates every purchase affordance.
   const ledger = purchase;
   const hasLedger = !!ledger && ledger.lines.length > 0;
-  const purchaseKits = ledger ? ledger.lines.map((l) => ({ id: l.kitId, label: l.kitLabel })) : [];
 
   /**
    * Governed MRP per box for a kit, in minor units. Post-approval the
@@ -271,8 +268,8 @@ export function ProtocolSection({
             boxes purchased
           </span>
           <span>
-            {ledger.summary.remainingKits} remaining · {ledger.summary.deferredKits} deferred ·{" "}
-            {ledger.summary.declinedKits} declined
+            <strong className="text-amber-700">{ledger.summary.remainingBoxes}</strong> boxes pending for follow-up ·{" "}
+            {ledger.summary.deferredKits} deferred · {ledger.summary.declinedKits} declined
           </span>
         </div>
       )}
@@ -500,15 +497,17 @@ export function ProtocolSection({
                         return (
                           <div className="mt-3 border-t border-[color:var(--hd-border)] pt-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <p className="text-sm text-[color:var(--hd-text-secondary)]">
-                                <strong className="text-[color:var(--hd-text)]">
-                                  {d.purchasedBoxes}/{line.recommendedBoxes}
-                                </strong>{" "}
-                                boxes purchased
-                                {d.remainingBoxes > 0 &&
-                                  !["DECLINED", "SUBSTITUTED", "DISCONTINUED"].includes(
-                                    d.status,
-                                  ) && <> · {d.remainingBoxes} remaining</>}
+                              <p className="text-sm text-[color:var(--hd-text-secondary)]" data-testid={`kit-ledger-${item.kitId}`}>
+                                Prescribed <strong className="text-[color:var(--hd-text)]">{line.recommendedBoxes}</strong>
+                                {" · "}Purchased <strong className="text-[color:var(--hd-text)]">{d.purchasedBoxes}</strong>
+                                {!["DECLINED", "SUBSTITUTED", "DISCONTINUED"].includes(d.status) && (
+                                  <>
+                                    {" · "}Pending{" "}
+                                    <strong className={d.remainingBoxes > 0 ? "text-amber-700" : "text-[color:var(--hd-text)]"}>
+                                      {Math.max(0, d.remainingBoxes - d.externallyObtainedBoxes)}
+                                    </strong>
+                                  </>
+                                )}
                                 {d.patientReportedBoxes > 0 && (
                                   <>
                                     {" · "}
@@ -533,35 +532,6 @@ export function ProtocolSection({
                                 {STATUS_LABEL[d.status]}
                               </span>
                             </div>
-
-                            <div className="mt-2 flex flex-wrap gap-1.5">
-                              <button
-                                type="button"
-                                disabled={ledger?.busy}
-                                onClick={() =>
-                                  setOpenPurchaseKit(
-                                    openPurchaseKit === item.kitId ? null : item.kitId,
-                                  )
-                                }
-                                className="rounded-md border border-stone-300 bg-white min-h-11 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-stone-50 disabled:opacity-50"
-                              >
-                                {openPurchaseKit === item.kitId ? "Close" : "Record purchase…"}
-                              </button>
-                            </div>
-
-                            {openPurchaseKit === item.kitId && ledger && (
-                              <RecordForm
-                                kits={purchaseKits}
-                                currentKitId={item.kitId}
-                                defaultBoxes={Math.max(1, d.remainingBoxes || line.recommendedBoxes)}
-                                busy={ledger.busy}
-                                onCancel={() => setOpenPurchaseKit(null)}
-                                onSubmit={async (payload) => {
-                                  await ledger.postEvent(item.kitId, payload);
-                                  setOpenPurchaseKit(null);
-                                }}
-                              />
-                            )}
 
                             {line.events.length > 0 && (
                               <ul className="mt-2 space-y-1 border-l-2 border-stone-100 pl-3">
@@ -606,21 +576,16 @@ export function ProtocolSection({
           {ledger.error}
         </p>
       )}
-      {hasLedger && !ledger?.loading && ledger?.intentId && (
-        <PartialKitCheckout
-          endpoint={`/api/doctor/orders/${ledger.intentId}/transactions`}
-          doctor
-          quantitiesAreRemaining
-          onChanged={() => void ledger?.reload()}
-          items={(ledger?.lines ?? []).map((l) => ({
-            kitId: l.kitId,
-            label: l.kitLabel,
-            unitMinor: l.catalogUnitMinor,
-            maxBoxes: ["DECLINED", "DISCONTINUED", "SUBSTITUTED"].includes(l.lineStatus)
-              ? 0
-              : Math.max(0, l.derived.remainingBoxes - (l.derived.externallyObtainedBoxes ?? 0)),
-          }))}
-        />
+      {isApproved && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[color:var(--hd-border)] bg-[color:var(--hd-surface-alt)] px-4 py-3 text-sm text-[color:var(--hd-text-secondary)]">
+          <span>
+            Purchase quantities are chosen in the cart. Unbought boxes stay pending for the
+            next visit; payment is recorded only when the clinic confirms collection.
+          </span>
+          <Link href={`/cart/${assessmentId}`} className="rounded-md border border-[color:var(--hd-border-strong)] bg-[color:var(--hd-surface)] px-3 py-2 font-medium text-[color:var(--hd-text)]">
+            Open cart
+          </Link>
+        </div>
       )}
 
       {topicals.length > 0 && (

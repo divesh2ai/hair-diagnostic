@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { PartialKitCheckout } from "@/components/doctor/PartialKitCheckout";
+import { CartPurchasePanel } from "@/components/commerce/CartPurchasePanel";
 import { ShieldCheck } from "lucide-react";
 import { ProductImage } from "@/components/kits/ProductImage";
 import { protocolMonthsLabel } from "@/lib/commerce/kitQuantity";
@@ -76,7 +76,7 @@ export function PatientPlanView({ cart, checkoutEndpoint }: { cart: CartData; ch
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-teal-700">
                     {protocolMonthsLabel(li.quantity)}
                   </span>
-                  <span className="text-sm font-medium text-stone-700">&middot; Qty {li.quantity}</span>
+                  <span className="text-sm font-medium text-stone-700">&middot; Prescribed {li.quantity}</span>
                 </div>
                 {li.description && (
                   <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-stone-700">
@@ -93,11 +93,11 @@ export function PatientPlanView({ cart, checkoutEndpoint }: { cart: CartData; ch
           ))}
         </section>
 
-        {checkoutEndpoint && <div className="mt-6"><PartialKitCheckout endpoint={checkoutEndpoint}
-          items={cart.lineItems.map(l=>({kitId:l.kitId,label:labelOf(l),unitMinor:l.unitPriceMinor,maxBoxes:l.quantity}))} /></div>}
+        {checkoutEndpoint && <div className="mt-6"><CartPurchasePanel endpoint={checkoutEndpoint}
+          kits={cart.lineItems.map((l) => ({ kitId: l.kitId, label: labelOf(l), unitMinor: l.unitPriceMinor }))} /></div>}
         <section className="mt-4 rounded-2xl border border-stone-200 bg-white p-4">
           <div className="flex items-baseline justify-between">
-            <span className="text-base text-stone-700">Full recommendation value</span>
+            <span className="text-base text-stone-700">Full prescription value (all kits)</span>
             {cart.subtotalMinor === null ? (
               <span className="text-sm font-medium text-amber-700">Confirming with clinic</span>
             ) : (

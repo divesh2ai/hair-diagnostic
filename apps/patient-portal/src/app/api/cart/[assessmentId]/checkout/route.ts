@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyCartToken } from "@/lib/cartToken";
 import { resolveApprovedOrder } from "@/lib/consultation/approvedOrder";
-import { createPurchaseTransaction, listPurchaseTransactions } from "@/lib/commerce/transactionStore";
+import { cartPurchaseState, createPurchaseTransaction } from "@/lib/commerce/transactionStore";
 import { CheckoutError } from "@/lib/commerce/partialCheckout";
 import { PurchaseNotProvisionedError } from "@/lib/commerce/purchaseStore";
 import { PurchasingDisabledError, isPurchasingEnabled, PURCHASING_DISABLED_CODE } from "@/lib/commerce/purchasingGate";
@@ -28,7 +28,7 @@ function failure(err:unknown) {
 export async function GET(req:Request,ctx:Context) {
   const c = await context(req,ctx);
   if (!c) return missing();
-  try { return NextResponse.json({transactions:await listPurchaseTransactions(c.clinicId,c.approved.intentId)}); } catch(err) { return failure(err); }
+  try { return NextResponse.json(await cartPurchaseState(c.clinicId,c.approved.intentId)); } catch(err) { return failure(err); }
 }
 export async function POST(req:Request,ctx:Context) {
   if (!isPurchasingEnabled()) return NextResponse.json({error:PURCHASING_DISABLED_CODE},{status:403});
@@ -39,6 +39,6 @@ export async function POST(req:Request,ctx:Context) {
   try {
     const result = await createPurchaseTransaction({clinicId:c.clinicId,intentId:c.approved.intentId,
       clientTransactionId:body.clientTransactionId,selection:body.selection});
-    return NextResponse.json(result,{status:result.created?201:200});
+    return NextResponse.json({...result,...await cartPurchaseState(c.clinicId,c.approved.intentId)},{status:result.created?201:200});
   } catch(err) { return failure(err); }
 }

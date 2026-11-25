@@ -54,6 +54,7 @@ vi.mock("@/lib/commerce/sellability", () => ({
 vi.mock("@/lib/commerce/transactionStore", () => ({
   createPurchaseTransaction: (...a: unknown[]) => createPurchaseTransaction(...a),
   listPurchaseTransactions: vi.fn(),
+  cartPurchaseState: vi.fn(async () => ({ lines: [], transactions: [] })),
 }));
 
 const ORIG = process.env.PURCHASING_ENABLED;
