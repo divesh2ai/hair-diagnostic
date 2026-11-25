@@ -17,6 +17,6 @@ describe("Doctor add-list governed pricing", () => {
       expect(item.commercialState).toBe(expected.commercialState);
       if (expected.priceInr === null) expect(item.priceLabel).toContain("Catalogue review required");
     }
-    expect(items.find((item: { kitId: string }) => item.kitId === "EARLY_GREYING_CARE_GOLD").priceInr).toBe(3647);
+    expect(items.find((item: { kitId: string }) => item.kitId === "EARLY_GREYING_CARE_GOLD").priceInr).toBe(3649);
   });
 });

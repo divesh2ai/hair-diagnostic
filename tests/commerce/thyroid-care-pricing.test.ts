@@ -14,3 +14,26 @@ describe("Pro Fact Thyroid Care is priced in the cart", () => {
     expect(resolveKitIdentity("PRO FACT THYROID CARE VEG").status).toBe("UNRESOLVED");
   });
 });
+
+// 2026-11-25: every engine spelling the clinic's "Hair Product price.xlsx"
+// names on its own row now prices in the cart at the sheet figure.
+describe("engine kit names priced from the 2026-11-25 sheet", () => {
+  it.each([
+    ["HAIR FACT ALOPECIA AREATA", "ALOPECIA_AREATA", 3295],
+    ["HEALTHY - 9", "HEALTHY_9", 1351],
+    ["EARLY GREYING CARE GOLD", "EARLY_GREYING_CARE_GOLD", 3649],
+    ["HAIR FACT HAIR BREAKAGE REPAIR(HBR)", "HBR", 2895],
+    ["OXIDATIVE STRESS", "OXIDATIVE_STRESS", 3651],
+    ["HAIR FACT TE GOLD", "TE_GOLD", 3116],
+    ["HAIR FACT TE GOLD VEG", "TE_GOLD_VEG", 3516],
+    ["HAIR FACT PERI MENOPAUSE VEG", "PERI_MENOPAUSE_VEG", 3745],
+    ["PRO FACT GI GOLD", "GI_GOLD", 3651],
+    ["PHENOTYPE INFLAMATION", "PHENOTYPE_INFLAMMATION", 3495],
+    ["PRO IMMUNE GOLD", "PRO_IMMUNE_GOLD", 2638],
+    ["HAIR FACT FREQUENT FLYERS", "FREQUENT_FLYERS", 3542],
+    ["PRO FACT META B HYPOTHYROID", "META_B_HYPOTHYROID", 2415],
+  ])("%s → %s at ₹%i", (raw, canonical, rupees) => {
+    expect(resolveKitIdentity(raw)).toMatchObject({ status: "RESOLVED", canonicalKitId: canonical });
+    expect(getKitPrice(canonical)).toMatchObject({ status: "PRICE_APPROVED", amountMinor: rupees * 100 });
+  });
+});

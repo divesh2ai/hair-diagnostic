@@ -40,31 +40,31 @@ export const KIT_PRICE_INR: Record<string, number> = {
   MPHL: 3655,
   FPHL: 3601,
   META_B: 3156,
-  META_B_HYPOTHYROID: 2413,
+  META_B_HYPOTHYROID: 2415, // sheet 2026-11-25 (was 2413)
   META_B_HYPOTHYROID_VEG: 2316, // not priced in sheet — prior figure retained
   PCOS: 3009,
   PERI_MENOPAUSE: 4238,
-  PERI_MENOPAUSE_VEG: 3602, // not priced in sheet — prior figure retained
+  PERI_MENOPAUSE_VEG: 3745, // sheet 2026-11-25 (was 3602)
   POST_MENOPAUSE: 3347,
   POST_MENOPAUSE_VEG: 2142, // not priced in sheet — prior figure retained
-  TE_GOLD: 3114,
-  TE_GOLD_VEG: 3394, // not priced in sheet — prior figure retained
+  TE_GOLD: 3116, // sheet 2026-11-25 (was 3114)
+  TE_GOLD_VEG: 3516, // sheet 2026-11-25 (was 3394)
   IRON_UP_GOLD: 2042,
-  GI_GOLD: 3655,
-  PHENOTYPE_INFLAMMATION: 3493,
-  OXIDATIVE_STRESS: 5100, // not in sheet or approved table — prior placeholder retained
+  GI_GOLD: 3651, // sheet 2026-11-25 (was 3655)
+  PHENOTYPE_INFLAMMATION: 3495, // sheet 2026-11-25 (was 3493)
+  OXIDATIVE_STRESS: 3651, // sheet 2026-11-25 (was 5100)
   RWL_SHIELD: 4536,
   ALOPECIA_AREATA: 3295,
   LACTIHEALTH: 2006,
   LACTIHEALTH_VEG: 2454, // not priced in sheet — prior figure retained
   HEALTHY_9: 1351,
-  HBR: 2893,
-  EARLY_GREYING_CARE_GOLD: 3647,
+  HBR: 2895, // sheet 2026-11-25 (was 2893)
+  EARLY_GREYING_CARE_GOLD: 3649, // sheet 2026-11-25 (was 3647)
   FH_WELL_3: 3412,
   NIGHT_SHIFT: 2608,
-  FREQUENT_FLYERS: 3540,
+  FREQUENT_FLYERS: 3542, // sheet 2026-11-25 (was 3540)
   TTM_SUPPORT: 2942,
-  PRO_IMMUNE_GOLD: 2636,
+  PRO_IMMUNE_GOLD: 2638, // sheet 2026-11-25 (was 2636)
   PRO_FACT_THYROID_CARE: 1605,
 };
 

@@ -223,6 +223,15 @@ export const APPROVED_KIT_ALIASES: Readonly<Record<string, CanonicalKitId>> =
     // APPROVED_KIT_PRICES_MINOR. Only the non-veg spelling is aliased: no veg
     // SKU/price is confirmed, so "PRO FACT THYROID CARE VEG" stays UNRESOLVED.
     "PRO FACT THYROID CARE": "PRO_FACT_THYROID_CARE",
+    // Approved 2026-11-25 against the clinic's "Hair Product price.xlsx": exact
+    // kit-scorer spellings whose product is named on its own sheet row and is
+    // mapped to the same canonical by registries/kits/info.ts. Before this each
+    // showed "Price to be confirmed" and blocked the cart total.
+    "HAIR FACT ALOPECIA AREATA": "ALOPECIA_AREATA", // sheet: HAIRFACT ALOPECIA AREATA ₹3,295
+    "HEALTHY - 9": "HEALTHY_9", // sheet: HEALTHY - 9 ₹1,351
+    "EARLY GREYING CARE GOLD": "EARLY_GREYING_CARE_GOLD", // sheet ₹3,649
+    "HAIR FACT HAIR BREAKAGE REPAIR(HBR)": "HBR", // engine spelling (no space); sheet ₹2,895
+    "OXIDATIVE STRESS": "OXIDATIVE_STRESS", // sheet: PROFACT OXIDATIVE STRESS PHENOTYPE ₹3,651
   });
 
 /**

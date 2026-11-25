@@ -156,7 +156,7 @@ describe("raw phase kitId resolution — verified against a real staging consult
   it("resolves the priced comparison from the raw spelling", () => {
     const c = resolveSubstitutionPriceComparisonForKitId("HAIR FACT TE GOLD", "SHED_CONTROL");
     expect(c?.bothPricesApproved).toBe(true);
-    expect(c?.canonicalPriceMinor).toBe(311400);
+    expect(c?.canonicalPriceMinor).toBe(311600);
     expect(c?.alternativePriceMinor).toBe(155200);
   });
 

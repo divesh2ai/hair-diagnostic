@@ -76,22 +76,22 @@ describe("the whole cart now totals correctly", () => {
     expect(order.lines.every((l) => l.sellable)).toBe(true);
   });
 
-  it("produces a per-unit subtotal of ₹15,807 and a qty-2 total of ₹31,614", () => {
+  it("produces a per-unit subtotal of ₹15,809 and a qty-2 total of ₹31,618", () => {
     const order = evaluateOrderForPatientCharge(CART_KIT_IDS);
-    // 3412 + 3493 + 3156 + 2145 + 3601 = 15,807 rupees per unit set (2026-10-14 sheet).
-    expect(order.totalAmountMinor).toBe(rupeesToMinor(15807));
+    // 3412 + 3495 + 3156 + 2145 + 3601 = 15,809 rupees per unit set (2026-11-25 sheet).
+    expect(order.totalAmountMinor).toBe(rupeesToMinor(15809));
     // The cart applies the default two-month (qty 2) supply to each line, so
     // the patient-facing order total is twice the per-unit subtotal.
     expect(DEFAULT_KIT_QUANTITY).toBe(2);
     expect((order.totalAmountMinor ?? 0) * DEFAULT_KIT_QUANTITY).toBe(
-      rupeesToMinor(31614),
+      rupeesToMinor(31618),
     );
   });
 });
 
 describe("other approved kits in this cart are untouched", () => {
   it.each([
-    ["PHENOTYPE INFLAMATION", "PHENOTYPE_INFLAMMATION", 3493],
+    ["PHENOTYPE INFLAMATION", "PHENOTYPE_INFLAMMATION", 3495],
     ["PRO FACT META B", "META_B", 3156],
     ["PRO_IMMUNE_1", "PRO_IMMUNE_1", 2145],
     ["FPHL", "FPHL", 3601],

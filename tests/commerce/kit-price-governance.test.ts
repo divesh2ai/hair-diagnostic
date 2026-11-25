@@ -119,7 +119,7 @@ describe("kit identity", () => {
     expect(aliased.sourceIdentifierSnapshot).not.toBe(aliased.canonicalKitId);
   });
 
-  it("4b. keeps the approved alias list to exactly the 19 approved entries", () => {
+  it("4b. keeps the approved alias list to exactly the 24 approved entries", () => {
     // 1 pre-existing (PHENOTYPE INFLAMATION) + 8 added 2026-09-08 + 1 added
     // 2026-09-09 (HAIR FACT TTM (OCD), the 12th pair's canonical side) + 2
     // added 2026-09-19, doctor-confirmed (drfact-mumbai): "PRO FACT META B" →
@@ -151,6 +151,12 @@ describe("kit identity", () => {
         "HAIR FACT TE GOLD VEG",
         // Added 2026-11-25: engine spelling of PRO_FACT_THYROID_CARE (price already approved).
         "PRO FACT THYROID CARE",
+        // Added 2026-11-25 against "Hair Product price.xlsx".
+        "HAIR FACT ALOPECIA AREATA",
+        "HEALTHY - 9",
+        "EARLY GREYING CARE GOLD",
+        "HAIR FACT HAIR BREAKAGE REPAIR(HBR)",
+        "OXIDATIVE STRESS",
       ].sort(),
     );
   });
@@ -299,11 +305,11 @@ describe("kit pricing authority", () => {
     expect(CANONICAL_KIT_IDS).toContain("STRESS_BUST_3");
   });
 
-  it("7d. GI_GOLD's approved price matches the workbook exactly (2026-10-14 sheet)", () => {
-    expect(getKitPrice("GI_GOLD").amountMinor).toBe(rupeesToMinor(3655));
+  it("7d. GI_GOLD's approved price matches the workbook exactly (2026-11-25 sheet: ₹3,651)", () => {
+    expect(getKitPrice("GI_GOLD").amountMinor).toBe(rupeesToMinor(3651));
   });
 
-  it("7e. EARLY_GREYING_CARE_GOLD is the clinic-confirmed ₹3,647/box, governed and identical across surfaces", () => {
+  it("7e. EARLY_GREYING_CARE_GOLD is the clinic-confirmed ₹3,649/box, governed and identical across surfaces", () => {
     // User-confirmed MRP for Early Greying Care Gold is ₹3,647 per box. It must
     // resolve to that one governed figure wherever a surface asks for the
     // price — the doctor clinical order, the purchase tracker (whose
@@ -313,22 +319,22 @@ describe("kit pricing authority", () => {
     expect(CANONICAL_KIT_IDS).toContain(id);
 
     // Authoritative source — the governed approved table.
-    expect(APPROVED_KIT_PRICES_MINOR[id]).toBe(rupeesToMinor(3647));
+    expect(APPROVED_KIT_PRICES_MINOR[id]).toBe(rupeesToMinor(3649));
     const price = getKitPrice(id);
     expect(price.status).toBe("PRICE_APPROVED");
-    expect(price.amountMinor).toBe(rupeesToMinor(3647)); // 364700 paise
+    expect(price.amountMinor).toBe(rupeesToMinor(3649)); // 364900 paise
 
     // Patient cart / purchase paths route through sellability → getKitPrice.
     const sale = evaluateKitForPatientSale(id);
     expect(sale.sellable).toBe(true);
-    expect(sale.chargeableAmountMinor).toBe(rupeesToMinor(3647));
+    expect(sale.chargeableAmountMinor).toBe(rupeesToMinor(3649));
     const order = evaluateOrderForPatientCharge([id]);
     expect(order.chargeable).toBe(true);
-    expect(order.totalAmountMinor).toBe(rupeesToMinor(3647));
+    expect(order.totalAmountMinor).toBe(rupeesToMinor(3649));
 
     // The doctor add-list / estimate display map mirrors the governed figure,
     // so the doctor never sees a number that differs from the patient charge.
-    expect(KIT_PRICE_INR[id]).toBe(3647);
+    expect(KIT_PRICE_INR[id]).toBe(3649);
 
     // Exact identity/variant: there is no separate veg variant to confuse it
     // with, and the canonical id resolves to itself.

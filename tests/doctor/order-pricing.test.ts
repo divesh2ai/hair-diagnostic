@@ -34,7 +34,7 @@ describe("buildDoctorOrderPricing — approved kits price like the cart", () => 
   });
 
   it("prices each resolved kit at its approved patient charge", () => {
-    expect(byKit(RAW.phenotype)).toMatchObject({ commercialState: "CHARGEABLE", priceInr: 3493 });
+    expect(byKit(RAW.phenotype)).toMatchObject({ commercialState: "CHARGEABLE", priceInr: 3495 });
     expect(byKit(RAW.pcosVeg)).toMatchObject({ commercialState: "CHARGEABLE", priceInr: 3009 });
     expect(byKit(RAW.proImmuneVeg)).toMatchObject({ commercialState: "CHARGEABLE", priceInr: 2692 });
     expect(byKit(RAW.fphl)).toMatchObject({ commercialState: "CHARGEABLE", priceInr: 3601 });

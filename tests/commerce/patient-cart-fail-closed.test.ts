@@ -212,7 +212,7 @@ describe("PRO FACT META B PCOS resolves to PCOS (veg) by approved alias", () => 
     // both now approved, so this identifier is genuinely chargeable.
     expect(d.priceStatus).toBe("PRICE_APPROVED");
     expect(d.sellable).toBe(true);
-    expect(d.chargeableAmountMinor).toBe(349300);
+    expect(d.chargeableAmountMinor).toBe(349500);
     expect(d.sourceIdentifierSnapshot).toBe("PHENOTYPE INFLAMATION");
   });
 
@@ -271,7 +271,7 @@ describe("no misleading total, no monetary progression", () => {
     // PRO_IMMUNE_GOLD is ₹2,636 on the 2026-10-14 approved sheet.
     const mphlProImmune = evaluateOrderForPatientCharge(["MPHL", "PRO IMMUNE GOLD"]);
     expect(mphlProImmune.chargeable).toBe(true);
-    expect(mphlProImmune.totalAmountMinor).toBe(365500 + 263600);
+    expect(mphlProImmune.totalAmountMinor).toBe(365500 + 263800);
   });
 
   it("every other real prescription on file remains non-chargeable", () => {
@@ -308,7 +308,7 @@ describe("no misleading total, no monetary progression", () => {
   it("partial purchase blocks an unpriced selection but does not bill an unselected kit", () => {
     // A blocked recommendation must not poison an unrelated approved purchase.
     expect(()=>priceSelection(["TE_GOLD","POST_MENOPAUSE"],[{kitId:"POST_MENOPAUSE",boxes:1}])).toThrow("ORDER_NOT_CHARGEABLE");
-    expect(priceSelection(["TE_GOLD","POST_MENOPAUSE"],[{kitId:"TE_GOLD",boxes:1}]).amountMinor).toBe(311400);
+    expect(priceSelection(["TE_GOLD","POST_MENOPAUSE"],[{kitId:"TE_GOLD",boxes:1}]).amountMinor).toBe(311600);
   });
 
   it("the loader emits a subtotal only when the whole order is chargeable", () => {

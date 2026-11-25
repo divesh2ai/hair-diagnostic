@@ -96,10 +96,10 @@ export const APPROVED_KIT_PRICES_MINOR: Readonly<Record<string, number>> =
     // Purchasing is disabled at launch (commerce/purchasingGate), so these
     // govern display parity and any FUTURE charge, not a live charge today.
     // ── Canonical kits that carry an approved budget alternative ──────────
-    PHENOTYPE_INFLAMMATION: rupeesToMinor(3493),
+    PHENOTYPE_INFLAMMATION: rupeesToMinor(3495), // sheet 2026-11-25 (was 3493)
     MPHL: rupeesToMinor(3655),
     FPHL: rupeesToMinor(3601),
-    META_B_HYPOTHYROID: rupeesToMinor(2413),
+    META_B_HYPOTHYROID: rupeesToMinor(2415), // sheet 2026-11-25 (was 2413)
     // The veg variant was omitted here though its non-veg sibling is approved
     // and every other veg variant below carries its prior approved figure (see
     // the "veg variants keep their prior approved figure" note above). Without
@@ -107,13 +107,13 @@ export const APPROVED_KIT_PRICES_MINOR: Readonly<Record<string, number>> =
     // requires confirmation"). 2316 = its KIT_PRICE_INR figure, same retained
     // treatment as the other veg variants. Purchasing stays disabled.
     META_B_HYPOTHYROID_VEG: rupeesToMinor(2316), // not priced in sheet — prior approved figure retained
-    TE_GOLD: rupeesToMinor(3114),
+    TE_GOLD: rupeesToMinor(3116), // sheet 2026-11-25 (was 3114)
     IRON_UP_GOLD: rupeesToMinor(2042),
-    GI_GOLD: rupeesToMinor(3655),
-    PRO_IMMUNE_GOLD: rupeesToMinor(2636),
+    GI_GOLD: rupeesToMinor(3651), // sheet 2026-11-25 (was 3655)
+    PRO_IMMUNE_GOLD: rupeesToMinor(2638), // sheet 2026-11-25 (was 2636)
     RWL_SHIELD: rupeesToMinor(4536),
     NIGHT_SHIFT: rupeesToMinor(2608),
-    FREQUENT_FLYERS: rupeesToMinor(3540),
+    FREQUENT_FLYERS: rupeesToMinor(3542), // sheet 2026-11-25 (was 3540)
     TTM_SUPPORT: rupeesToMinor(2942),
     // ── Governed budget alternatives ───────────────────────────────────────
     PRO_IMMUNE_1: rupeesToMinor(2145),
@@ -129,10 +129,10 @@ export const APPROVED_KIT_PRICES_MINOR: Readonly<Record<string, number>> =
     PRO_IMMUNE_5_VEG: rupeesToMinor(2692), // not priced in sheet — prior approved figure retained
     FH_WELL_3: rupeesToMinor(3412),
     PCOS: rupeesToMinor(3009),
-    HBR: rupeesToMinor(2893),
+    HBR: rupeesToMinor(2895), // sheet 2026-11-25 (was 2893)
     PERI_MENOPAUSE: rupeesToMinor(4238),
-    PERI_MENOPAUSE_VEG: rupeesToMinor(3602), // not priced in sheet — prior approved figure retained
-    TE_GOLD_VEG: rupeesToMinor(3394), // not priced in sheet — prior approved figure retained
+    PERI_MENOPAUSE_VEG: rupeesToMinor(3745), // sheet 2026-11-25 (was 3602)
+    TE_GOLD_VEG: rupeesToMinor(3516), // sheet 2026-11-25 (was 3394)
     LACTIHEALTH: rupeesToMinor(2006),
     LACTIHEALTH_VEG: rupeesToMinor(2454), // not priced in sheet — prior approved figure retained
     // ── Approved 2026-10-15 (clinic-confirmed) ───────────────────────────────
@@ -141,10 +141,10 @@ export const APPROVED_KIT_PRICES_MINOR: Readonly<Record<string, number>> =
     // at their displayed MRP. POST_MENOPAUSE / POST_MENOPAUSE_VEG are
     // deliberately NOT here — their MRP stays distinct from an approved charge
     // pending a separate decision. Purchasing stays disabled at launch.
-    OXIDATIVE_STRESS: rupeesToMinor(5100),
+    OXIDATIVE_STRESS: rupeesToMinor(3651), // sheet 2026-11-25 (was 5100)
     ALOPECIA_AREATA: rupeesToMinor(3295),
     HEALTHY_9: rupeesToMinor(1351),
-    EARLY_GREYING_CARE_GOLD: rupeesToMinor(3647),
+    EARLY_GREYING_CARE_GOLD: rupeesToMinor(3649), // sheet 2026-11-25 (was 3647)
     PRO_FACT_THYROID_CARE: rupeesToMinor(1605),
   });
 
