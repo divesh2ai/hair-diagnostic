@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireDoctorContext } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { cartPurchaseState, createPurchaseTransaction, transitionPurchaseTransaction } from "@/lib/commerce/transactionStore";
+import { cartPurchaseState, recordCartPurchase, transitionPurchaseTransaction } from "@/lib/commerce/transactionStore";
 import { CheckoutError } from "@/lib/commerce/partialCheckout";
 import { PurchaseNotProvisionedError } from "@/lib/commerce/purchaseStore";
 import { PurchasingDisabledError } from "@/lib/commerce/purchasingGate";
@@ -28,7 +28,7 @@ export async function POST(req:Request,ctx:Context) {
   const {intentId} = await ctx.params;
   const body = await req.json().catch(()=>({}));
   try {
-    const result = await createPurchaseTransaction({clinicId:auth.doctor.clinicId,intentId,clientTransactionId:body.clientTransactionId,selection:body.selection});
+    const result = await recordCartPurchase({clinicId:auth.doctor.clinicId,intentId,clientTransactionId:body.clientTransactionId,selection:body.selection,recordedByDoctorId:auth.doctor.id});
     return NextResponse.json({...result,...await cartPurchaseState(auth.doctor.clinicId,intentId)},{status:result.created?201:200});
   } catch(err) { return failure(err); }
 }

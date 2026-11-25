@@ -9,7 +9,7 @@ import { deriveLineState } from "@/lib/commerce/kitPurchaseModel";
 // Only the Prisma transport is adapted; no database result or pricing is mocked.
 const transport = vi.hoisted(()=>({client:null as any}));
 vi.mock("@/lib/prisma",()=>({prisma:new Proxy({}, {get:(_,k)=>transport.client[k]})}));
-import { cartPurchaseState, createPurchaseTransaction, transitionPurchaseTransaction, listPurchaseTransactions } from "@/lib/commerce/transactionStore";
+import { cartPurchaseState, recordCartPurchase, createPurchaseTransaction, transitionPurchaseTransaction, listPurchaseTransactions } from "@/lib/commerce/transactionStore";
 import { appendPurchaseEvent, listEventsByIntent, listLinesByIntent } from "@/lib/commerce/purchaseStore";
 import { createNote, listNotesForPatient } from "@/lib/notes/noteStore";
 
@@ -41,7 +41,7 @@ beforeAll(async()=>{
     CREATE TABLE "Assessment"(id text PRIMARY KEY,"clinicId" text REFERENCES "Clinic","patientId" text REFERENCES "Patient");
     CREATE TABLE "Consultation"(id text PRIMARY KEY,"clinicId" text,"patientId" text,"currentVersionId" text);
     CREATE TABLE "ConsultationVersion"(id text PRIMARY KEY,"approvalStatus" text);
-    CREATE TABLE "KitOrderIntent"(id text PRIMARY KEY,"clinicId" text,"assessmentId" text,"consultationId" text,"consultationVersionId" text,"kitIds" text[],quantities jsonb,status text);
+    CREATE TABLE "KitOrderIntent"(id text PRIMARY KEY,"clinicId" text,"assessmentId" text,"consultationId" text,"consultationVersionId" text,"kitIds" text[],quantities jsonb,status text,"doctorId" text DEFAULT 'doctor-a');
     CREATE TABLE "KitOrderPayment"(id text PRIMARY KEY,"kitOrderIntentId" text,status text,"clinicId" text);
     GRANT SELECT ON ALL TABLES IN SCHEMA public TO authenticated;
   `);
@@ -177,106 +177,107 @@ describe("Release 2 PostgreSQL persistence",()=>{
   });
 });
 
-// Cart partial-purchase workflow (P0): the cart is the single source of final
-// purchase quantities; unpurchased prescribed boxes persist as pending kits.
-describe("cart partial-purchase workflow — persisted pending kits",()=>{
+// Cart partial-purchase workflow (P0): the cart is the single source of
+// purchase quantities. Saving records purchased boxes immediately (no
+// collection / receipt / payment step — the clinic bills outside this system)
+// and keeps the rest pending, persisted, for the next follow-up.
+describe("cart partial-purchase workflow — immediate record, persisted pending kits",()=>{
   const all=(boxes:number)=>kits.map(kitId=>({kitId,boxes}));
+  const save=(items:{kitId:string;boxes:number}[],key=crypto.randomUUID(),doctor:string|null="doctor-a")=>
+    recordCartPurchase({clinicId:"clinic-a",intentId:"order-a",clientTransactionId:key,selection:items,recordedByDoctorId:doctor ?? undefined});
   const byKit=async()=>Object.fromEntries((await cartPurchaseState("clinic-a","order-a")).lines.map(l=>[l.kitId,l]));
   const prescription=async()=>(await pg.query(`SELECT "kitIds",quantities FROM "KitOrderIntent" WHERE id='order-a'`)).rows[0];
 
-  it("A. buy all prescribed quantities: nothing left pending once collected; prescription untouched",async()=>{
+  it("A. buy all: recorded at once, nothing pending, no payment or sale value, prescription untouched",async()=>{
     const before=await prescription();
-    const {transaction}=await checkout(crypto.randomUUID(),all(2));
-    expect(transaction!.amountMinor).toBe(priceSelection(kits,all(2)).amountMinor);
-    let s=await byKit();
-    for (const k of kits) expect(s[k]).toMatchObject({prescribedBoxes:2,purchasedBoxes:0,awaitingCollectionBoxes:2,remainingBoxes:0});
-    await action(transaction!.id,"PAID",{reference:"full-1"});
-    s=await byKit();
-    for (const k of kits) expect(s[k]).toMatchObject({prescribedBoxes:2,purchasedBoxes:2,awaitingCollectionBoxes:0,remainingBoxes:0});
+    expect((await save(all(2))).created).toBe(true);
+    for (const l of Object.values(await byKit())) expect(l).toMatchObject({prescribedBoxes:2,purchasedBoxes:2,awaitingCollectionBoxes:0,remainingBoxes:0});
+    const events=await listEventsByIntent("clinic-a","order-a");
+    expect(events).toHaveLength(4);
+    expect(events.every(e=>e.eventType==="PURCHASE_CONFIRMED_BY_CLINIC"&&e.saleValueMinor==null)).toBe(true);
+    expect(await listPurchaseTransactions("clinic-a","order-a")).toHaveLength(0);
     expect(await prescription()).toEqual(before);
   });
 
-  it("B. buy only some quantities: remainder persisted as pending against the patient",async()=>{
-    const {transaction}=await checkout(crypto.randomUUID(),[{kitId:"TE_GOLD",boxes:2},{kitId:"IRON_UP_GOLD",boxes:1},{kitId:"GI_GOLD",boxes:0},{kitId:"PRO_IMMUNE_GOLD",boxes:0}]);
-    expect(transaction!.selection.map(l=>[l.kitId,l.boxes])).toEqual([["IRON_UP_GOLD",1],["TE_GOLD",2]]);
-    const rows=(await pg.query<{patientId:string;recommendedBoxes:number}>(`SELECT "kitId","recommendedBoxes","patientId" FROM "KitPurchaseLine" WHERE "kitOrderIntentId"='order-a'`)).rows;
+  it("B. buy some: purchased recorded, remainder persisted as pending against the patient",async()=>{
+    await save([{kitId:"TE_GOLD",boxes:2},{kitId:"IRON_UP_GOLD",boxes:1},{kitId:"GI_GOLD",boxes:0},{kitId:"PRO_IMMUNE_GOLD",boxes:0}]);
+    const rows=(await pg.query<{patientId:string;recommendedBoxes:number}>(`SELECT "recommendedBoxes","patientId" FROM "KitPurchaseLine" WHERE "kitOrderIntentId"='order-a'`)).rows;
     expect(rows).toHaveLength(4);
     expect(rows.every(r=>r.patientId==="patient-a"&&r.recommendedBoxes===2)).toBe(true);
-    await action(transaction!.id,"PAID",{reference:"partial-1"});
     const s=await byKit();
     expect(s.TE_GOLD).toMatchObject({purchasedBoxes:2,remainingBoxes:0});
     expect(s.IRON_UP_GOLD).toMatchObject({purchasedBoxes:1,remainingBoxes:1});
     expect(s.GI_GOLD).toMatchObject({purchasedBoxes:0,remainingBoxes:2});
     expect(s.PRO_IMMUNE_GOLD).toMatchObject({purchasedBoxes:0,remainingBoxes:2});
+    expect((await listEventsByIntent("clinic-a","order-a")).map(e=>e.eventType)).toEqual(["PURCHASE_CONFIRMED_BY_CLINIC","PURCHASE_CONFIRMED_BY_CLINIC"]);
   });
 
-  it("C. buy zero: no transaction or financial event; every prescribed kit persisted as pending",async()=>{
+  it("C. buy zero: no purchase events; every prescribed kit persisted as pending",async()=>{
     const key=crypto.randomUUID();
-    expect((await checkout(key,all(0))).transaction).toBeNull();
-    expect(await listPurchaseTransactions("clinic-a","order-a")).toHaveLength(0);
+    expect((await save(all(0),key)).recorded).toEqual([]);
     expect(await listEventsByIntent("clinic-a","order-a")).toHaveLength(0);
     expect(await listLinesByIntent("clinic-a","order-a")).toHaveLength(4);
     for (const l of Object.values(await byKit())) expect(l).toMatchObject({prescribedBoxes:2,purchasedBoxes:0,remainingBoxes:2});
-    await checkout(key,all(0));
+    await save(all(0),key);
     expect(await listLinesByIntent("clinic-a","order-a")).toHaveLength(4);
   });
 
-  it("D+E. pending survives a return visit, is purchasable later, and never exceeds the prescription",async()=>{
-    const first=await checkout(crypto.randomUUID(),[{kitId:"TE_GOLD",boxes:1}]);
-    await action(first.transaction!.id,"PAID",{reference:"visit-1"});
-    // Later order-quantity changes must not rewrite the persisted prescribed count.
+  it("D+E. pending survives a return visit and is bought later; never exceeds the prescription",async()=>{
+    await save([{kitId:"TE_GOLD",boxes:1}]);
     await pg.exec(`UPDATE "KitOrderIntent" SET quantities='{"TE_GOLD":9,"IRON_UP_GOLD":9,"GI_GOLD":9,"PRO_IMMUNE_GOLD":9}' WHERE id='order-a'`);
     let s=await byKit(); // return visit: fresh read, no client state
     expect(s.TE_GOLD).toMatchObject({prescribedBoxes:2,purchasedBoxes:1,remainingBoxes:1});
     expect(s.GI_GOLD).toMatchObject({prescribedBoxes:2,remainingBoxes:2});
-    await expect(checkout(crypto.randomUUID(),[{kitId:"TE_GOLD",boxes:2}])).rejects.toMatchObject({code:"quantity_exceeds_outstanding"});
-    const second=await checkout(crypto.randomUUID(),kits.map(kitId=>({kitId,boxes:s[kitId].remainingBoxes})));
-    await action(second.transaction!.id,"PAID",{reference:"visit-2"});
+    await expect(save([{kitId:"TE_GOLD",boxes:2}])).rejects.toMatchObject({code:"quantity_exceeds_outstanding"});
+    await save(kits.map(kitId=>({kitId,boxes:s[kitId].remainingBoxes})));
     s=await byKit();
     for (const k of kits) expect(s[k]).toMatchObject({prescribedBoxes:2,purchasedBoxes:2,remainingBoxes:0});
-    expect((await listPurchaseTransactions("clinic-a","order-a")).map(t=>t.status)).toEqual(["PAID","PAID"]);
+    expect((await cartPurchaseState("clinic-a","order-a")).purchases.reduce((n,p)=>n+p.boxes,0)).toBe(8);
   });
 
-  it("idempotency: retries and concurrent duplicate saves create one record",async()=>{
+  it("idempotency: retries and concurrent duplicate saves record once",async()=>{
     const key=crypto.randomUUID();
     const items=[{kitId:"TE_GOLD",boxes:1},{kitId:"GI_GOLD",boxes:0}];
-    const a=await checkout(key,items), b=await checkout(key,items);
-    expect(b.created).toBe(false); expect(b.transaction!.id).toBe(a.transaction!.id);
-    expect(await listPurchaseTransactions("clinic-a","order-a")).toHaveLength(1);
-    expect(await listLinesByIntent("clinic-a","order-a")).toHaveLength(4);
-    await expect(checkout(key,[{kitId:"TE_GOLD",boxes:2}])).rejects.toMatchObject({code:"idempotency_conflict"});
-    await action(a.transaction!.id,"CANCELLED",{reason:"retry test"});
+    expect((await save(items,key)).created).toBe(true);
+    expect((await save(items,key)).created).toBe(false);
+    await expect(save([{kitId:"TE_GOLD",boxes:2}],key)).rejects.toMatchObject({code:"idempotency_conflict"});
     const k2=crypto.randomUUID();
-    const both=await Promise.allSettled([checkout(k2,items),checkout(k2,items)]);
+    const both=await Promise.allSettled([save(items,k2),save(items,k2)]);
     expect(both.every(r=>r.status==="fulfilled")).toBe(true);
-    expect((await listPurchaseTransactions("clinic-a","order-a")).filter(t=>t.status==="PENDING")).toHaveLength(1);
+    expect((await byKit()).TE_GOLD).toMatchObject({purchasedBoxes:2,remainingBoxes:0});
+    expect(await listEventsByIntent("clinic-a","order-a")).toHaveLength(2);
   });
 
-  it("saving is not payment: PENDING with no payment events until the clinic confirms collection",async()=>{
-    const {transaction}=await checkout(crypto.randomUUID(),[{kitId:"TE_GOLD",boxes:1}]);
-    expect(transaction!.status).toBe("PENDING"); expect(transaction!.reference).toBeNull();
-    expect((await listEventsByIntent("clinic-a","order-a")).some(e=>e.eventType==="PAYMENT_RECORDED")).toBe(false);
+  it("a patient-link save is attributed to the approving doctor and noted",async()=>{
+    await save([{kitId:"TE_GOLD",boxes:1}],crypto.randomUUID(),null);
+    const rows=(await pg.query<{recordedByDoctorId:string;note:string}>(`SELECT "recordedByDoctorId",note FROM "KitPurchaseEvent"`)).rows;
+    expect(rows).toEqual([{recordedByDoctorId:"doctor-a",note:"Selected on the patient's cart link"}]);
   });
 
   it("rejects negative and off-prescription quantities without writing anything",async()=>{
-    await expect(checkout(crypto.randomUUID(),[{kitId:"TE_GOLD",boxes:-1}])).rejects.toMatchObject({code:"invalid_boxes"});
-    await expect(checkout(crypto.randomUUID(),[{kitId:"NOT_PRESCRIBED",boxes:1}])).rejects.toMatchObject({code:"kit_not_on_order_or_duplicate"});
+    await expect(save([{kitId:"TE_GOLD",boxes:-1}])).rejects.toMatchObject({code:"invalid_boxes"});
+    await expect(save([{kitId:"NOT_PRESCRIBED",boxes:1}])).rejects.toMatchObject({code:"kit_not_on_order_or_duplicate"});
     expect(await listLinesByIntent("clinic-a","order-a")).toHaveLength(0);
   });
 
+  it("unapproved plan and purchasing gate fail closed",async()=>{
+    await pg.exec(`UPDATE "ConsultationVersion" SET "approvalStatus"='REVISION_REQUESTED'`);
+    await expect(save(all(1))).rejects.toMatchObject({code:"plan_requires_review"});
+    process.env.PURCHASING_ENABLED="false";
+    await expect(save(all(1))).rejects.toMatchObject({code:"PURCHASING_DISABLED"});
+  });
+
   it("F. consultation notes and purchase history are stored and read separately",async()=>{
-    const {transaction}=await checkout(crypto.randomUUID(),[{kitId:"TE_GOLD",boxes:1}]);
-    await action(transaction!.id,"PAID",{reference:"notes-sep"});
+    await save([{kitId:"TE_GOLD",boxes:1}]);
     await createNote({clinicId:"clinic-a",patientId:"patient-a",assessmentId:"assessment-a",authorDoctorId:"doctor-a",authorName:"Synthetic Doctor",body:"Bought 1 TE Gold; rest next visit",inputMode:"TYPED",language:"en-IN"});
     const notes=await listNotesForPatient("clinic-a","patient-a");
     expect(notes).toHaveLength(1);
-    expect(JSON.stringify(notes)).not.toContain("notes-sep");
-    expect(JSON.stringify(await listPurchaseTransactions("clinic-a","order-a"))).not.toContain("next visit");
+    expect(JSON.stringify(notes)).not.toContain("TE_GOLD");
     expect((await pg.query<{n:number}>(`SELECT count(*)::int n FROM "KitPurchaseEvent" WHERE note LIKE '%next visit%'`)).rows[0].n).toBe(0);
   });
 
-  it("RLS: Clinic B cannot read Clinic A pending kits; browsers cannot write lines; anon has no access",async()=>{
-    await checkout(crypto.randomUUID(),all(0));
+  it("RLS: Clinic B cannot read Clinic A pending kits; browsers cannot write; anon has no access",async()=>{
+    await save(all(0));
     await pg.transaction(async tx=>{
       await tx.exec(`SET LOCAL ROLE authenticated; SET LOCAL request.jwt.claims='{"user_role":"DOCTOR","clinic_id":"clinic-b"}';`);
       expect((await tx.query(`SELECT * FROM "KitPurchaseLine"`)).rows).toHaveLength(0);

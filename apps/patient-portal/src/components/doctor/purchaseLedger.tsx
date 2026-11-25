@@ -117,7 +117,7 @@ export const EVENT_LABEL: Record<EventType, string> = {
   EXTERNALLY_OBTAINED: "Obtained externally (no clinic charge)",
   CONTINUED: "Recommendation continued",
   PURCHASE_REPORTED_BY_PATIENT: "Patient reported purchase",
-  PURCHASE_CONFIRMED_BY_CLINIC: "Clinic confirmed purchase",
+  PURCHASE_CONFIRMED_BY_CLINIC: "Purchase recorded",
   PAYMENT_RECORDED: "Payment recorded",
   DISPENSED: "Dispensed",
   TREATMENT_STARTED: "Treatment started",

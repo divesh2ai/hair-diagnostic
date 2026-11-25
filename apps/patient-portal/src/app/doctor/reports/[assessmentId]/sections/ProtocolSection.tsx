@@ -579,8 +579,8 @@ export function ProtocolSection({
       {isApproved && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[color:var(--hd-border)] bg-[color:var(--hd-surface-alt)] px-4 py-3 text-sm text-[color:var(--hd-text-secondary)]">
           <span>
-            Purchase quantities are chosen in the cart. Unbought boxes stay pending for the
-            next visit; payment is recorded only when the clinic confirms collection.
+            Purchase quantities are recorded in the cart. Boxes not bought stay pending for the
+            next follow-up visit.
           </span>
           <Link href={`/cart/${assessmentId}`} className="rounded-md border border-[color:var(--hd-border-strong)] bg-[color:var(--hd-surface)] px-3 py-2 font-medium text-[color:var(--hd-text)]">
             Open cart

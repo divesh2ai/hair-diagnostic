@@ -247,7 +247,7 @@ export function ClinicOrderView({ cart: initial }: { cart: CartData }) {
         </div>
 
         <div className="v2-card-elevated mt-4 p-4 sm:p-5">
-          <CartPurchasePanel clinic endpoint={`/api/doctor/orders/${cart.order.id}/transactions`}
+          <CartPurchasePanel endpoint={`/api/doctor/orders/${cart.order.id}/transactions`}
             kits={cart.lineItems.map((l) => ({ kitId: l.kitId, label: l.displayName ?? l.kitId, unitMinor: l.unitPriceMinor }))} />
         </div>
       </div>

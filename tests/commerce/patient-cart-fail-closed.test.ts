@@ -299,7 +299,7 @@ describe("no misleading total, no monetary progression", () => {
   });
 
   it("the checkout delegates to server-priced selected transactions", () => {
-    expect(read(CHECKOUT_ROUTE)).toContain("createPurchaseTransaction");
+    expect(read(CHECKOUT_ROUTE)).toContain("recordCartPurchase");
     const selectionSource=read("apps/patient-portal/src/lib/commerce/partialCheckout.ts");
     expect(selectionSource).toContain("evaluateOrderForPatientCharge");
     expect(selectionSource).toContain("if (!pricing.chargeable)");

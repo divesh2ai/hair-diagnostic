@@ -2,7 +2,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { assertPurchasingEnabled } from "./purchasingGate";
 import { guardedPurchase } from "./purchaseStore";
-import { CheckoutError, cartLineState, normaliseCartSelection, priceSelection, sameSelection, validTransactionKey, type CartLineState, type CheckoutLine } from "./partialCheckout";
+import { CheckoutError, cartLineState, normaliseCartSelection, priceSelection, sameSelection, validTransactionKey, type CartLineState, type CheckoutLine, type CheckoutSelection } from "./partialCheckout";
 import { DEFAULT_KIT_QUANTITY } from "./kitQuantity";
 import { deriveLineState, type KitPurchaseEventType, type KitPurchaseLineStatus } from "./kitPurchaseModel";
 
@@ -23,8 +23,8 @@ export async function listPurchaseTransactions(clinicId: string, intentId: strin
 async function lockedOrder(tx: Tx, clinicId: string, intentId: string, requireCurrent = true) {
   // Every checkout/payment/control operation takes this lock first. Concurrent
   // requests cannot oversell the outstanding recommendation or bypass a stop.
-  const rows = await tx.$queryRaw<Array<{id: string; assessmentId: string; patientId: string; kitIds: string[]; quantities: unknown; current: boolean}>>`
-    SELECT i.id, i."assessmentId", c."patientId", i."kitIds", i.quantities,
+  const rows = await tx.$queryRaw<Array<{id: string; assessmentId: string; patientId: string; doctorId: string; kitIds: string[]; quantities: unknown; current: boolean}>>`
+    SELECT i.id, i."assessmentId", c."patientId", i."doctorId", i."kitIds", i.quantities,
       (c."currentVersionId"=i."consultationVersionId" AND v."approvalStatus"::text='APPROVED'
        AND i.status::text='READY_FOR_FULFILMENT') AS current
     FROM "KitOrderIntent" i JOIN "Consultation" c ON c.id=i."consultationId"
@@ -113,12 +113,70 @@ export async function createPurchaseTransaction(input: { clinicId:string; intent
   }, {timeout:15000}));
 }
 
+export interface CartPurchaseRecord { kitId: string; boxes: number; occurredAt: string; note: string | null }
+
+/**
+ * Save the cart: record what is bought NOW and keep the rest pending.
+ *
+ * The clinic orders and bills kits outside this system, so there is no
+ * collection, receipt or payment step here. Saving:
+ *   1. persists one purchase line per doctor-approved kit (prescribed boxes,
+ *      tied to the patient) — never overwriting an existing line;
+ *   2. appends one PURCHASE_CONFIRMED_BY_CLINIC event per kit bought now,
+ *      carrying boxes and the governed unit price snapshot but NO sale value
+ *      and NO payment event — nothing here claims money was taken;
+ *   3. leaves everything not bought as pending (prescribed − purchased),
+ *      derived from those rows on every later visit.
+ *
+ * Idempotent: each event's clientEventId is `${clientTransactionId}:${kitId}`;
+ * a retry with the same key returns the original record, a different
+ * selection under the same key is a conflict. The order row lock serialises
+ * concurrent saves so the prescription can never be oversold.
+ *
+ * `recordedByDoctorId` is the signed-in doctor; a save from the patient's cart
+ * link is attributed to the doctor who approved the plan and noted as such.
+ */
+export async function recordCartPurchase(input: {
+  clinicId: string; intentId: string; clientTransactionId: unknown; selection: unknown; recordedByDoctorId?: string;
+}): Promise<{ created: boolean; recorded: CheckoutSelection[] }> {
+  assertPurchasingEnabled();
+  if (!validTransactionKey(input.clientTransactionId)) throw new CheckoutError("invalid_transaction_id",400);
+  const key = input.clientTransactionId;
+  return guardedPurchase(() => prisma.$transaction(async tx => {
+    const order = await lockedOrder(tx,input.clinicId,input.intentId);
+    const wanted = normaliseCartSelection(order.kitIds,input.selection);
+    await materialisePrescribedLines(tx,input.clinicId,input.intentId,order);
+    const prior = await tx.$queryRaw<Array<{kitId:string; boxes:number}>>`
+      SELECT l."kitId", e.boxes FROM "KitPurchaseEvent" e JOIN "KitPurchaseLine" l ON l.id=e."kitPurchaseLineId"
+      WHERE e."clinicId"=${input.clinicId} AND l."kitOrderIntentId"=${input.intentId}
+        AND e."clientEventId" LIKE ${key + ":%"}`;
+    if (prior.length) {
+      if (!sameSelection(prior,wanted)) throw new CheckoutError("idempotency_conflict");
+      return {created:false,recorded:prior.map(p=>({kitId:p.kitId,boxes:p.boxes}))};
+    }
+    if (wanted.length === 0) return {created:false,recorded:[]};
+    const priced = priceSelection(order.kitIds,wanted);
+    await assertAvailable(tx,input.clinicId,input.intentId,priced.lines,order.quantities);
+    const doctorId = input.recordedByDoctorId ?? order.doctorId;
+    const note = input.recordedByDoctorId ? null : "Selected on the patient's cart link";
+    for (const item of priced.lines) {
+      const [line] = await tx.$queryRaw<Array<{id:string}>>`SELECT id FROM "KitPurchaseLine"
+        WHERE "kitOrderIntentId"=${input.intentId} AND "kitId"=${item.kitId} AND "clinicId"=${input.clinicId}`;
+      await tx.$executeRaw`INSERT INTO "KitPurchaseEvent"
+        (id,"kitPurchaseLineId","clinicId","assessmentId","eventType",boxes,"catalogUnitMinor","saleValueMinor","occurredAt","recordedByDoctorId",note,"clientEventId")
+        VALUES (${crypto.randomUUID()},${line.id},${input.clinicId},${order.assessmentId},'PURCHASE_CONFIRMED_BY_CLINIC'::"KitPurchaseEventType",
+          ${item.boxes},${item.unitMinor},NULL,NOW(),${doctorId},${note},${key + ":" + item.kitId})`;
+    }
+    return {created:true,recorded:wanted};
+  }, {timeout:15000}));
+}
+
 /**
  * The cart's per-kit view of one order: prescribed / purchased / awaiting
  * clinic collection / remaining for follow-up. Read-only; everything is
  * derived from persisted lines, events and transactions.
  */
-export async function cartPurchaseState(clinicId: string, intentId: string): Promise<{lines: CartLineState[]; transactions: PurchaseTransaction[]}> {
+export async function cartPurchaseState(clinicId: string, intentId: string): Promise<{lines: CartLineState[]; transactions: PurchaseTransaction[]; purchases: CartPurchaseRecord[]}> {
   return guardedPurchase(async () => {
     const [order] = await prisma.$queryRaw<Array<{kitIds:string[]; quantities:unknown}>>`
       SELECT "kitIds", quantities FROM "KitOrderIntent" WHERE id=${intentId} AND "clinicId"=${clinicId}`;
@@ -126,15 +184,19 @@ export async function cartPurchaseState(clinicId: string, intentId: string): Pro
     const lines = await prisma.$queryRaw<Array<{id:string; kitId:string; recommendedBoxes:number; lineStatus:KitPurchaseLineStatus}>>`
       SELECT id,"kitId","recommendedBoxes","lineStatus"::text AS "lineStatus" FROM "KitPurchaseLine"
       WHERE "clinicId"=${clinicId} AND "kitOrderIntentId"=${intentId}`;
-    const events = lines.length ? await prisma.$queryRaw<Array<{kitPurchaseLineId:string; eventType:KitPurchaseEventType; boxes:number|null; occurredAt:Date}>>`
-      SELECT e."kitPurchaseLineId",e."eventType"::text AS "eventType",e.boxes,e."occurredAt" FROM "KitPurchaseEvent" e
+    const events = lines.length ? await prisma.$queryRaw<Array<{kitPurchaseLineId:string; eventType:KitPurchaseEventType; boxes:number|null; occurredAt:Date; note:string|null}>>`
+      SELECT e."kitPurchaseLineId",e."eventType"::text AS "eventType",e.boxes,e."occurredAt",e.note FROM "KitPurchaseEvent" e
       JOIN "KitPurchaseLine" l ON l.id=e."kitPurchaseLineId"
       WHERE e."clinicId"=${clinicId} AND l."kitOrderIntentId"=${intentId}` : [];
     const transactions = await listPurchaseTransactions(clinicId,intentId);
     const awaiting = new Map<string,number>();
     for (const t of transactions) if (t.status === "PENDING") for (const l of t.selection) awaiting.set(l.kitId,(awaiting.get(l.kitId)??0)+l.boxes);
     const byKit = new Map(lines.map(l=>[l.kitId,l]));
-    return {transactions, lines: order.kitIds.map(kitId => {
+    const kitOfLine = new Map(lines.map(l=>[l.id,l.kitId]));
+    const purchases = events.filter(e=>e.eventType==="PURCHASE_CONFIRMED_BY_CLINIC" && (e.boxes??0)>0)
+      .map(e=>({kitId:kitOfLine.get(e.kitPurchaseLineId)!,boxes:e.boxes!,occurredAt:new Date(e.occurredAt).toISOString(),note:e.note}))
+      .sort((a,b)=>b.occurredAt.localeCompare(a.occurredAt));
+    return {transactions, purchases, lines: order.kitIds.map(kitId => {
       const line = byKit.get(kitId);
       const prescribed = line?.recommendedBoxes ?? prescribedBoxesFor(order.quantities,kitId);
       const status = line?.lineStatus ?? "RECOMMENDED";

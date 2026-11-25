@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyCartToken } from "@/lib/cartToken";
 import { resolveApprovedOrder } from "@/lib/consultation/approvedOrder";
-import { cartPurchaseState, createPurchaseTransaction } from "@/lib/commerce/transactionStore";
+import { cartPurchaseState, recordCartPurchase } from "@/lib/commerce/transactionStore";
 import { CheckoutError } from "@/lib/commerce/partialCheckout";
 import { PurchaseNotProvisionedError } from "@/lib/commerce/purchaseStore";
 import { PurchasingDisabledError, isPurchasingEnabled, PURCHASING_DISABLED_CODE } from "@/lib/commerce/purchasingGate";
@@ -35,9 +35,9 @@ export async function POST(req:Request,ctx:Context) {
   const c = await context(req,ctx);
   if (!c) return missing();
   const body = await req.json().catch(()=>({}));
-  // Only a PENDING selection is reachable here. Payment is doctor-authenticated.
+  // Records purchased quantities only; no payment is taken or recorded here.
   try {
-    const result = await createPurchaseTransaction({clinicId:c.clinicId,intentId:c.approved.intentId,
+    const result = await recordCartPurchase({clinicId:c.clinicId,intentId:c.approved.intentId,
       clientTransactionId:body.clientTransactionId,selection:body.selection});
     return NextResponse.json({...result,...await cartPurchaseState(c.clinicId,c.approved.intentId)},{status:result.created?201:200});
   } catch(err) { return failure(err); }
