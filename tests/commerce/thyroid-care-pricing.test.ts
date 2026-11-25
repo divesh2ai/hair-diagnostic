@@ -37,3 +37,20 @@ describe("engine kit names priced from the 2026-11-25 sheet", () => {
     expect(getKitPrice(canonical)).toMatchObject({ status: "PRICE_APPROVED", amountMinor: rupees * 100 });
   });
 });
+
+describe("kits added from the 2026-11-25 sheet as their own products", () => {
+  it.each([
+    ["F-PCOS -1", "F_PCOS_1", 1686],
+    ["F-PCOS VEG -1", "F_PCOS_VEG_1", 2215],
+    ["EARLY GREYING CARE VEG", "EARLY_GREYING_CARE_2_VEG", 2233],
+    ["PRO FACT META B POSTMENOPAUSE", "META_B_POST_M_2", 3347],
+  ])("%s → %s at ₹%i", (raw, canonical, rupees) => {
+    expect(resolveKitIdentity(raw)).toMatchObject({ status: "RESOLVED", canonicalKitId: canonical });
+    expect(getKitPrice(canonical)).toMatchObject({ status: "PRICE_APPROVED", amountMinor: rupees * 100 });
+  });
+  it("keeps the clinic-confirmed exceptions unchanged", () => {
+    expect(resolveKitIdentity("PRO FACT META B MENOPAUSE").status).toBe("UNRESOLVED");
+    expect(getKitPrice("PRO_IMMUNE_5_VEG").amountMinor).toBe(269200);
+    expect(getKitPrice("IRON_UP_GOLD").amountMinor).toBe(204200);
+  });
+});

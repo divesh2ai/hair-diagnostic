@@ -109,6 +109,14 @@ export const CANONICAL_KIT_IDS = Object.freeze([
   // separate, already-canonical SKUs). See APPROVED_KIT_ALIASES below and
   // APPROVED_KIT_PRICES_MINOR in kitPricing.ts for its price.
   "PRO_IMMUNE_5_VEG",
+  // Added 2026-11-25, clinic-confirmed against "Hair Product price.xlsx": each is
+  // its own product on its own sheet row, deliberately NOT collapsed onto PCOS
+  // (PCOS 6 veg, a different formulation and price), EARLY_GREYING_CARE_GOLD or
+  // PERI_MENOPAUSE the way registries/kits/info.ts does for clinical display.
+  "F_PCOS_1",
+  "F_PCOS_VEG_1",
+  "EARLY_GREYING_CARE_2_VEG",
+  "META_B_POST_M_2",
 ] as const);
 
 export type CanonicalKitId = (typeof CANONICAL_KIT_IDS)[number];
@@ -232,6 +240,12 @@ export const APPROVED_KIT_ALIASES: Readonly<Record<string, CanonicalKitId>> =
     "EARLY GREYING CARE GOLD": "EARLY_GREYING_CARE_GOLD", // sheet ₹3,649
     "HAIR FACT HAIR BREAKAGE REPAIR(HBR)": "HBR", // engine spelling (no space); sheet ₹2,895
     "OXIDATIVE STRESS": "OXIDATIVE_STRESS", // sheet: PROFACT OXIDATIVE STRESS PHENOTYPE ₹3,651
+    // Clinic-confirmed 2026-11-25 as their own kits (see CANONICAL_KIT_IDS).
+    "F-PCOS -1": "F_PCOS_1", // sheet: F-PCOS - 1 ₹1,686
+    "F-PCOS VEG -1": "F_PCOS_VEG_1", // sheet: F-PCOS VEG-1 ₹2,215
+    "EARLY GREYING CARE VEG": "EARLY_GREYING_CARE_2_VEG", // sheet: EARLY GREYING CARE 2 VEG ₹2,233
+    "PRO FACT META B POSTMENOPAUSE": "META_B_POST_M_2", // sheet: PRO FACT META B - POST M 2 ₹3,347
+    // "PRO FACT META B MENOPAUSE" stays UNRESOLVED: no sheet row (clinic, 2026-11-25).
   });
 
 /**

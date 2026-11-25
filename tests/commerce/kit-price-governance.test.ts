@@ -119,7 +119,7 @@ describe("kit identity", () => {
     expect(aliased.sourceIdentifierSnapshot).not.toBe(aliased.canonicalKitId);
   });
 
-  it("4b. keeps the approved alias list to exactly the 24 approved entries", () => {
+  it("4b. keeps the approved alias list to exactly the 28 approved entries", () => {
     // 1 pre-existing (PHENOTYPE INFLAMATION) + 8 added 2026-09-08 + 1 added
     // 2026-09-09 (HAIR FACT TTM (OCD), the 12th pair's canonical side) + 2
     // added 2026-09-19, doctor-confirmed (drfact-mumbai): "PRO FACT META B" →
@@ -157,6 +157,10 @@ describe("kit identity", () => {
         "EARLY GREYING CARE GOLD",
         "HAIR FACT HAIR BREAKAGE REPAIR(HBR)",
         "OXIDATIVE STRESS",
+        "F-PCOS -1",
+        "F-PCOS VEG -1",
+        "EARLY GREYING CARE VEG",
+        "PRO FACT META B POSTMENOPAUSE",
       ].sort(),
     );
   });
@@ -268,6 +272,8 @@ describe("kit pricing authority", () => {
       ...APPROVED_2026_09_28,
       ...APPROVED_LACTIHEALTH,
       ...APPROVED_2026_10_15,
+      // Clinic sheet "Hair Product price.xlsx", 2026-11-25: separate products.
+      "F_PCOS_1", "F_PCOS_VEG_1", "EARLY_GREYING_CARE_2_VEG", "META_B_POST_M_2",
     ];
     expect(Object.keys(APPROVED_KIT_PRICES_MINOR).sort()).toEqual(
       [...approved].sort(),

@@ -66,6 +66,11 @@ export const KIT_PRICE_INR: Record<string, number> = {
   TTM_SUPPORT: 2942,
   PRO_IMMUNE_GOLD: 2638, // sheet 2026-11-25 (was 2636)
   PRO_FACT_THYROID_CARE: 1605,
+  // Added 2026-11-25 from "Hair Product price.xlsx" (mirrors APPROVED_KIT_PRICES_MINOR).
+  F_PCOS_1: 1686,
+  F_PCOS_VEG_1: 2215,
+  EARLY_GREYING_CARE_2_VEG: 2233,
+  META_B_POST_M_2: 3347,
 };
 
 const DEFAULT_PRICE_INR = 5500;

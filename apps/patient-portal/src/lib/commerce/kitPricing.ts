@@ -146,6 +146,11 @@ export const APPROVED_KIT_PRICES_MINOR: Readonly<Record<string, number>> =
     HEALTHY_9: rupeesToMinor(1351),
     EARLY_GREYING_CARE_GOLD: rupeesToMinor(3649), // sheet 2026-11-25 (was 3647)
     PRO_FACT_THYROID_CARE: rupeesToMinor(1605),
+    // ── Approved 2026-11-25 (clinic sheet "Hair Product price.xlsx") ────────
+    F_PCOS_1: rupeesToMinor(1686),
+    F_PCOS_VEG_1: rupeesToMinor(2215),
+    EARLY_GREYING_CARE_2_VEG: rupeesToMinor(2233),
+    META_B_POST_M_2: rupeesToMinor(3347),
   });
 
 /**
