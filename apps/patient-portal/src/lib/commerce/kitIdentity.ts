@@ -215,6 +215,14 @@ export const APPROVED_KIT_ALIASES: Readonly<Record<string, CanonicalKitId>> =
     "HAIR FACT PERI MENOPAUSE": "PERI_MENOPAUSE",
     "HAIR FACT PERI MENOPAUSE VEG": "PERI_MENOPAUSE_VEG",
     "HAIR FACT TE GOLD VEG": "TE_GOLD_VEG",
+    // Approved 2026-11-25 (clinic QA on the Tressez cart): the kit-scorer emits
+    // "PRO FACT THYROID CARE" for hyperthyroid patients, which carried no alias,
+    // so the cart showed "Price to be confirmed" and no order total. This is the
+    // exact spelling registries/kits/info.ts maps to canonical
+    // PRO_FACT_THYROID_CARE, whose price (₹1,605) is already approved in
+    // APPROVED_KIT_PRICES_MINOR. Only the non-veg spelling is aliased: no veg
+    // SKU/price is confirmed, so "PRO FACT THYROID CARE VEG" stays UNRESOLVED.
+    "PRO FACT THYROID CARE": "PRO_FACT_THYROID_CARE",
   });
 
 /**

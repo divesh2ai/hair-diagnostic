@@ -119,7 +119,7 @@ describe("kit identity", () => {
     expect(aliased.sourceIdentifierSnapshot).not.toBe(aliased.canonicalKitId);
   });
 
-  it("4b. keeps the approved alias list to exactly the 18 approved entries", () => {
+  it("4b. keeps the approved alias list to exactly the 19 approved entries", () => {
     // 1 pre-existing (PHENOTYPE INFLAMATION) + 8 added 2026-09-08 + 1 added
     // 2026-09-09 (HAIR FACT TTM (OCD), the 12th pair's canonical side) + 2
     // added 2026-09-19, doctor-confirmed (drfact-mumbai): "PRO FACT META B" →
@@ -149,6 +149,8 @@ describe("kit identity", () => {
         "HAIR FACT PERI MENOPAUSE",
         "HAIR FACT PERI MENOPAUSE VEG",
         "HAIR FACT TE GOLD VEG",
+        // Added 2026-11-25: engine spelling of PRO_FACT_THYROID_CARE (price already approved).
+        "PRO FACT THYROID CARE",
       ].sort(),
     );
   });
