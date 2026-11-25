@@ -54,6 +54,22 @@ async function main(): Promise<void> {
 
   // ── Auth identity ─────────────────────────────────────────────────────────
   const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+  if (process.env.TRESSEZ_QA_OTP === "1") {
+    // The login page is email-code only and @drfact.staging receives no mail:
+    // mint a one-time code for the QA doctor and write it to the git-ignored
+    // credentials file for a human to type into the login form.
+    const { data, error: otpError } = await admin.auth.admin.generateLink({ type: "magiclink", email: DOCTOR.email });
+    if (otpError || !data.properties?.email_otp) throw new Error(`otp: ${otpError?.message ?? "no code returned"}`);
+    writeFileSync(CRED_FILE, [
+      "# Tressez staging QA doctor one-time sign-in code (expires; single use). Git-ignored.",
+      `TRESSEZ_QA_DOCTOR_EMAIL=${DOCTOR.email}`,
+      `TRESSEZ_QA_DOCTOR_OTP=${data.properties.email_otp}`,
+      `# generated ${new Date().toISOString()}`,
+      "",
+    ].join("\n"), "utf8");
+    console.log("[seed-tressez-qa] one-time code written to .env.staging.tressez-qa.local");
+    return;
+  }
   const pw = `Qa-${randomBytes(15).toString("base64url")}`;
   const { data: list } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
   const existing = list?.users.find((u) => u.email?.toLowerCase() === DOCTOR.email);
