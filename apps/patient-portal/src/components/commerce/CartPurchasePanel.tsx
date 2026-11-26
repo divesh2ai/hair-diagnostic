@@ -83,6 +83,13 @@ export function CartPurchasePanel({
   const selectedBoxes = lines.reduce((s, l) => s + (buyNow[l.kitId] ?? 0), 0);
   const followUpBoxes = lines.reduce((s, l) => s + Math.max(0, l.remainingBoxes - (buyNow[l.kitId] ?? 0)), 0);
   const nothingLeft = lines.length > 0 && lines.every((l) => l.remainingBoxes === 0);
+  // Persisted totals (from the database, survive a reload) — shown on every
+  // visit so "Buying now (0)" is never read as "nothing was purchased".
+  const boughtOf = (l: LineState) => l.purchasedBoxes + l.externallyObtainedBoxes + l.awaitingCollectionBoxes;
+  const purchasedBoxesTotal = lines.reduce((s, l) => s + boughtOf(l), 0);
+  const purchasedValue = lines.some((l) => boughtOf(l) > 0 && priceOf(l.kitId) == null)
+    ? null : lines.reduce((s, l) => s + boughtOf(l) * (priceOf(l.kitId) ?? 0), 0);
+  const pendingBoxesTotal = lines.reduce((s, l) => s + l.remainingBoxes, 0);
 
   async function save() {
     if (inFlight.current) return;
@@ -203,6 +210,22 @@ export function CartPurchasePanel({
         </div>
       )}
 
+      <div className="grid grid-cols-2 gap-3" data-testid="cart-ledger-summary">
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
+          <p className="text-xs uppercase tracking-wide text-emerald-800">Purchased so far</p>
+          <p className="mt-1 text-lg font-semibold tabular-nums text-emerald-900" data-testid="cart-purchased-total">
+            {purchasedBoxesTotal} box{purchasedBoxesTotal === 1 ? "" : "es"}
+            {purchasedBoxesTotal > 0 && purchasedValue != null && <span className="font-normal"> · {money(purchasedValue)}</span>}
+          </p>
+        </div>
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+          <p className="text-xs uppercase tracking-wide text-amber-800">Pending for follow-up</p>
+          <p className="mt-1 text-lg font-semibold tabular-nums text-amber-900" data-testid="cart-pending-total">
+            {pendingBoxesTotal} box{pendingBoxesTotal === 1 ? "" : "es"}
+          </p>
+        </div>
+      </div>
+
       {nothingLeft ? (
         <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
           Every prescribed kit has been purchased. Nothing is pending.
@@ -210,19 +233,20 @@ export function CartPurchasePanel({
       ) : (
         <div className="space-y-2 rounded-xl border border-stone-200 bg-stone-50 p-4">
           <div className="flex items-baseline justify-between">
-            <span className="text-base text-slate-700">{justRecorded ? "Buying more now" : "Buying now"} ({selectedBoxes} box{selectedBoxes === 1 ? "" : "es"})</span>
+            <span className="text-base text-slate-700">{purchasedBoxesTotal > 0 ? "Buying more now" : "Buying now"} ({selectedBoxes} box{selectedBoxes === 1 ? "" : "es"})</span>
             <span className="font-serif text-2xl tabular-nums text-slate-900" data-testid="cart-total">
               {unpricedSelected ? "Clinic to confirm" : money(total)}
             </span>
           </div>
           <p className="text-xs text-slate-600">
             {followUpBoxes > 0
-              ? `${followUpBoxes} box${followUpBoxes === 1 ? "" : "es"} will be kept pending for the next follow-up.`
+              ? `After this save, ${followUpBoxes} box${followUpBoxes === 1 ? "" : "es"} will stay pending for the next follow-up.`
               : "All prescribed boxes are covered today."}
           </p>
-          {justRecorded && selectedBoxes === 0 ? (
-            // Already saved this visit: no "nothing bought today" button, which
-            // read as if the purchase just recorded had been undone.
+          {purchasedBoxesTotal > 0 && selectedBoxes === 0 ? (
+            // Purchases already recorded (this visit or earlier): no "nothing
+            // bought today" button, which read as if they had been undone.
+            // Pending boxes stay pending without another save.
             <p className="text-sm text-slate-600">Use + above only if the patient buys more boxes now.</p>
           ) : (
             <button type="button" onClick={() => void save()} disabled={busy}

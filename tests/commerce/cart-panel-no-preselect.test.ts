@@ -16,3 +16,14 @@ describe("cart purchase panel never pre-selects boxes", () => {
     expect(PANEL).not.toMatch(/\[l\.kitId, l\.remainingBoxes\]/);
   });
 });
+
+describe("cart always shows persisted purchased and pending totals", () => {
+  it("renders purchased-so-far and pending totals from the saved lines, not the current selection", () => {
+    expect(PANEL).toContain('data-testid="cart-purchased-total"');
+    expect(PANEL).toContain('data-testid="cart-pending-total"');
+    expect(PANEL).toMatch(/pendingBoxesTotal = lines\.reduce\(\(s, l\) => s \+ l\.remainingBoxes, 0\)/);
+  });
+  it("hides the zero-save button once purchases exist", () => {
+    expect(PANEL).toMatch(/purchasedBoxesTotal > 0 && selectedBoxes === 0 \?/);
+  });
+});
