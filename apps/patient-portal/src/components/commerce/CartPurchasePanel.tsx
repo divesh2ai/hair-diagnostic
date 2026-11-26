@@ -45,6 +45,9 @@ export function CartPurchasePanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // What the last save recorded, shown as a confirmation so the selection box
+  // resetting to 0 is not mistaken for "nothing was bought".
+  const [justRecorded, setJustRecorded] = useState<{ items: { kitId: string; boxes: number }[]; amountMinor: number | null; pendingAfter: number } | null>(null);
   const key = useRef<string | null>(null);
   const inFlight = useRef(false);
 
@@ -93,6 +96,8 @@ export function CartPurchasePanel({
       sessionStorage.setItem(`cart-save:${endpoint}`, JSON.stringify({ signature, id: key.current }));
     } catch { key.current ??= crypto.randomUUID(); }
     const pendingAfter = followUpBoxes;
+    const recordedItems = selection.filter((i) => i.boxes > 0);
+    const recordedAmount = unpricedSelected ? null : total;
     inFlight.current = true; setBusy(true); setError(null); setNotice(null);
     try {
       const res = await fetch(endpoint, {
@@ -104,9 +109,12 @@ export function CartPurchasePanel({
       key.current = null;
       try { sessionStorage.removeItem(`cart-save:${endpoint}`); } catch {}
       apply(data);
-      setNotice(selectedBoxes === 0
-        ? "Saved. Nothing bought today — every prescribed kit is kept pending for the next follow-up."
-        : `Purchase recorded. ${pendingAfter > 0 ? `${pendingAfter} box${pendingAfter === 1 ? "" : "es"} kept pending for the next follow-up.` : "All prescribed boxes are now purchased."}`);
+      if (recordedItems.length === 0) {
+        setJustRecorded(null);
+        setNotice("Saved. Nothing bought today — every prescribed kit is kept pending for the next follow-up.");
+      } else {
+        setJustRecorded({ items: recordedItems, amountMinor: recordedAmount, pendingAfter });
+      }
       onChanged?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Connection lost. Retry the same save.");
@@ -133,7 +141,7 @@ export function CartPurchasePanel({
             <tr>
               <th className="px-3 py-2 font-medium">Kit</th>
               <th className="px-3 py-2 text-right font-medium">Prescribed</th>
-              <th className="px-3 py-2 text-right font-medium">Bought before</th>
+              <th className="px-3 py-2 text-right font-medium">Purchased</th>
               <th className="px-3 py-2 text-center font-medium">Buying now</th>
               <th className="px-3 py-2 text-right font-medium">Pending (follow-up)</th>
             </tr>
@@ -181,6 +189,20 @@ export function CartPurchasePanel({
         </table>
       </div>
 
+      {justRecorded && (
+        <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900" data-testid="cart-just-recorded">
+          <p className="font-semibold">
+            Purchase recorded: {justRecorded.items.map((i) => `${labelOf(i.kitId)} × ${i.boxes}`).join(", ")}
+            {justRecorded.amountMinor != null && ` · ${money(justRecorded.amountMinor)}`}
+          </p>
+          <p className="mt-0.5">
+            {justRecorded.pendingAfter > 0
+              ? `${justRecorded.pendingAfter} box${justRecorded.pendingAfter === 1 ? "" : "es"} kept pending for the next follow-up.`
+              : "All prescribed boxes are now purchased."}
+          </p>
+        </div>
+      )}
+
       {nothingLeft ? (
         <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
           Every prescribed kit has been purchased. Nothing is pending.
@@ -188,7 +210,7 @@ export function CartPurchasePanel({
       ) : (
         <div className="space-y-2 rounded-xl border border-stone-200 bg-stone-50 p-4">
           <div className="flex items-baseline justify-between">
-            <span className="text-base text-slate-700">Kits bought today ({selectedBoxes} box{selectedBoxes === 1 ? "" : "es"})</span>
+            <span className="text-base text-slate-700">{justRecorded ? "Buying more now" : "Buying now"} ({selectedBoxes} box{selectedBoxes === 1 ? "" : "es"})</span>
             <span className="font-serif text-2xl tabular-nums text-slate-900" data-testid="cart-total">
               {unpricedSelected ? "Clinic to confirm" : money(total)}
             </span>
@@ -198,11 +220,17 @@ export function CartPurchasePanel({
               ? `${followUpBoxes} box${followUpBoxes === 1 ? "" : "es"} will be kept pending for the next follow-up.`
               : "All prescribed boxes are covered today."}
           </p>
-          <button type="button" onClick={() => void save()} disabled={busy}
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-base font-medium text-white disabled:opacity-40">
-            {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
-            {selectedBoxes === 0 ? "Save — nothing bought today" : "Save purchase"}
-          </button>
+          {justRecorded && selectedBoxes === 0 ? (
+            // Already saved this visit: no "nothing bought today" button, which
+            // read as if the purchase just recorded had been undone.
+            <p className="text-sm text-slate-600">Use + above only if the patient buys more boxes now.</p>
+          ) : (
+            <button type="button" onClick={() => void save()} disabled={busy}
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-base font-medium text-white disabled:opacity-40">
+              {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
+              {selectedBoxes === 0 ? "Save — nothing bought today" : "Save purchase"}
+            </button>
+          )}
         </div>
       )}
 
