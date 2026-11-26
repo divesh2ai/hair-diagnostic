@@ -13,11 +13,12 @@
 //   WHAT THE FINAL ORDER WAS WORTH    indicative value from the price sheet
 //
 // ── Money is INDICATIVE, never invoiced ─────────────────────────────────────
-// The only price source in this system is the hand-maintained KIT_PRICE_INR
-// table. There is no persisted per-order price snapshot, so a historical total
-// reflects TODAY's sheet. Like the Super Admin export, this reads the table
-// DIRECTLY (not `priceForKit`, which substitutes an undocumented ₹5,500 default)
-// so a kit with no sheet entry yields null and its order is EXCLUDED from every
+// Prices come from the approved commercial price table (getKitPrice), reached
+// through the exact-name kit alias table — orders store printed kit names such
+// as "PRO FACT RWL SHIELD", not canonical ids. There is no persisted per-order
+// price snapshot, so a historical total reflects TODAY's sheet. There is no
+// default price (unlike `priceForKit`, which substitutes ₹5,500), so a kit
+// that is unresolved or not approved yields null and its order is EXCLUDED from every
 // monetary total rather than silently inflated. The exclusion is surfaced, not
 // hidden.
 //
@@ -35,7 +36,7 @@ import { getKitInfo } from "@hairos/packages/registries/kits/info";
 import { extractKitIds } from "@/lib/consultation/approveAndCreateOrder";
 import { buildClinicalSummary } from "@/lib/doctor/clinicalSummary";
 import { computeOrderDelta, type OrderDelta } from "./delta";
-import { loadPurchaseLines, purchaseProgressFor, type PurchaseProgress } from "./purchases";
+import { loadPurchaseLines, purchaseProgressFor, unitPriceInr, type PurchaseProgress } from "./purchases";
 
 /**
  * Hard ceiling on one report load. The row set is assembled in memory so
@@ -160,7 +161,6 @@ export type SummaryOverflow = { overflow: true; count: number; limit: number };
 
 function resolveKitLine(kitId: string): SummaryKitLine {
   const info = getKitInfo(kitId);
-  const priced = Object.prototype.hasOwnProperty.call(KIT_PRICE_INR, kitId);
   return {
     kitId,
     // A retired kit falls back to its raw id rather than being dropped — an
@@ -170,7 +170,9 @@ function resolveKitLine(kitId: string): SummaryKitLine {
     // view — see lib/commerce/kitQuantity. Explicit per-kit quantities are not
     // persisted on the intent yet, so every line uses the default today.
     quantity: DEFAULT_KIT_QUANTITY,
-    unitPriceInr: priced ? KIT_PRICE_INR[kitId]! : null,
+    // Same lookup as the cart and the Purchased column: orders store the
+    // printed kit name, which resolves to the approved price via its alias.
+    unitPriceInr: unitPriceInr(kitId),
   };
 }
 

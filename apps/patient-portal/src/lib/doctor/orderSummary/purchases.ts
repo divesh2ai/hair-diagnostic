@@ -44,7 +44,12 @@ export async function loadPurchaseLines(tx: Tx, intentIds: string[]): Promise<Ma
   return out;
 }
 
-function unitPriceInr(kitId: string): number | null {
+/**
+ * Approved unit price for a kit as stored on an order. Orders store either the
+ * printed kit name ("PRO FACT RWL SHIELD") or the canonical id; both resolve
+ * through the exact-name alias table. null when unresolved or not approved.
+ */
+export function unitPriceInr(kitId: string): number | null {
   const id = resolveKitIdentity(kitId);
   if (id.status !== "RESOLVED" || !id.canonicalKitId) return null;
   const price = getKitPrice(id.canonicalKitId);
