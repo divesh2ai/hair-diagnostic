@@ -11,7 +11,7 @@
 import ExcelJS from "exceljs";
 import type { KitOrderStatus } from "@prisma/client";
 import type { SummaryRow, SummaryMetrics, SummaryFilters } from "./query";
-import { deltaSummary, kitListText, systemRecommendedText } from "./present";
+import { deltaSummary, kitListText, pendingKitsText, systemRecommendedText } from "./present";
 
 export const SUMMARY_WORKBOOK_SCHEMA = "patient-order-summary/v1";
 
@@ -99,12 +99,16 @@ export async function buildSummaryWorkbook(
       { width: 32 }, // Final Kits
       { width: 8 }, //  Kit Count
       { width: 16 }, // Total
+      { width: 10 }, // Purchased
+      { width: 16 }, // Purchased Value
+      { width: 9 }, //  Pending
+      { width: 34 }, // Pending Kits
       { width: 20 }, // Status
       { width: 26 }, // Assessment Ref
     ];
 
     // Title band + metadata.
-    ws.mergeCells(1, 1, 1, 14);
+    ws.mergeCells(1, 1, 1, 18);
     const t = ws.getCell(1, 1);
     t.value = "Patient Order Summary";
     t.font = { bold: true, size: 15, color: { argb: WHITE } };
@@ -112,7 +116,7 @@ export async function buildSummaryWorkbook(
     t.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
     ws.getRow(1).height = 30;
 
-    ws.mergeCells(2, 1, 2, 14);
+    ws.mergeCells(2, 1, 2, 18);
     const s = ws.getCell(2, 1);
     s.value = `${meta.clinicLabel} · ${describeSummaryRange(filters)} · Generated ${istStamp(generatedAt)} · money is indicative, not invoiced`;
     s.font = { size: 9, italic: true, color: { argb: MUTED } };
@@ -120,7 +124,7 @@ export async function buildSummaryWorkbook(
     ws.getRow(2).height = 18;
 
     // Metric strip.
-    ws.mergeCells(3, 1, 3, 14);
+    ws.mergeCells(3, 1, 3, 18);
     const m = ws.getCell(3, 1);
     m.value = `${metrics.patientOrders} patient orders · ${metrics.finalKits} final kits · ₹${metrics.orderValueInr.toLocaleString("en-IN")} order value · ${metrics.doctorModifiedPct}% doctor modified (of ${metrics.deltaDeterminable} determinable)${metrics.excludedFromValue > 0 ? ` · ${metrics.excludedFromValue} excluded from value (unpriced kit)` : ""}`;
     m.font = { size: 10, bold: true, color: { argb: NAVY } };
@@ -131,7 +135,8 @@ export async function buildSummaryWorkbook(
     const headers = [
       "Order Date", "Patient", "Age", "Gender", "Goal", "Symptoms",
       "Doctor", "System Recommended", "Doctor Changes", "Final Kits",
-      "Kits", "Total", "Status", "Assessment Ref",
+      "Kits", "Total", "Purchased", "Purchased Value", "Pending", "Pending Kits",
+      "Status", "Assessment Ref",
     ];
     const headerRow = ws.getRow(5);
     headers.forEach((h, i) => {
@@ -189,7 +194,26 @@ export async function buildSummaryWorkbook(
         total.numFmt = FMT_CURRENCY;
       }
 
-      const st = ws.getCell(r, 13);
+      ws.getCell(r, 13).value = row.purchase.purchasedBoxes;
+      ws.getCell(r, 13).numFmt = FMT_COUNT;
+      const pv = ws.getCell(r, 14);
+      if (row.purchase.purchasedBoxes > 0 && row.purchase.purchasedValueInr === null) {
+        pv.value = "Unavailable";
+        pv.font = { color: { argb: AMBER_TEXT }, size: 9, italic: true };
+      } else {
+        pv.value = row.purchase.purchasedValueInr ?? 0;
+        pv.numFmt = FMT_CURRENCY;
+      }
+      const pending = ws.getCell(r, 15);
+      pending.value = row.purchase.pendingBoxes;
+      pending.numFmt = FMT_COUNT;
+      if (row.purchase.pendingBoxes > 0) {
+        pending.fill = { type: "pattern", pattern: "solid", fgColor: { argb: AMBER_FILL } };
+        pending.font = { color: { argb: AMBER_TEXT }, bold: true, size: 10 };
+      }
+      ws.getCell(r, 16).value = safeText(pendingKitsText(row));
+
+      const st = ws.getCell(r, 17);
       st.value = STATUS_LABEL[row.status];
       if (row.status === "READY_FOR_FULFILMENT") {
         st.fill = { type: "pattern", pattern: "solid", fgColor: { argb: GREEN_FILL } };
@@ -199,16 +223,16 @@ export async function buildSummaryWorkbook(
         st.font = { color: { argb: RED_TEXT }, bold: true, size: 10 };
       }
 
-      ws.getCell(r, 14).value = safeText(row.assessmentId);
+      ws.getCell(r, 18).value = safeText(row.assessmentId);
 
-      for (const col of [5, 6, 8, 9, 10]) {
+      for (const col of [5, 6, 8, 9, 10, 16]) {
         ws.getCell(r, col).alignment = { wrapText: true, vertical: "top" };
       }
       r += 1;
     }
 
     if (rows.length > 0) {
-      ws.autoFilter = { from: { row: 5, column: 1 }, to: { row: 5, column: 14 } };
+      ws.autoFilter = { from: { row: 5, column: 1 }, to: { row: 5, column: 18 } };
     }
     ws.views = [{ state: "frozen", ySplit: 5, xSplit: 2 }];
   }
@@ -239,6 +263,7 @@ export async function buildSummaryWorkbook(
       ["Doctor modified", `${metrics.doctorModified} of ${metrics.deltaDeterminable} determinable (${metrics.doctorModifiedPct}%)`],
       ["System recommendation source", "ConsultationVersion contentVersion=1 (immutable engine snapshot)"],
       ["Doctor-approved / final source", "KitOrderIntent.kitIds (approval-time snapshot)"],
+      ["Purchased / Pending", "Boxes recorded on the cart (clinic-confirmed purchases minus refunds) and boxes still to buy at the next follow-up, per kit. Purchased value uses today's approved price."],
       ["Money basis", "Indicative only — lib/pricing/kitPrices.ts. No historical price snapshot exists, so totals reflect today's sheet. Not an invoice."],
       ["FIELDS UNAVAILABLE", "No per-kit quantities, no custom doctor-entered kits, no topical-in-order, no payment or fulfilment model exist in the schema. Those columns are omitted, not estimated."],
       ["Legacy records", "Orders whose original v1 recommendation was never stored show 'Historical recommendation unavailable' and are excluded from the doctor-modified rate."],

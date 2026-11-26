@@ -44,6 +44,7 @@ function makeRow(over: Partial<SummaryRow> = {}): SummaryRow {
     ),
     totalInr: 6500 + 5200,
     dataQualityFlags: [],
+    purchase: { purchasedBoxes: 2, pendingBoxes: 2, purchasedValueInr: 13000, pendingKits: [{ kitId: "IRON_UP_GOLD", boxes: 2 }] },
     ...over,
   };
 }
@@ -136,6 +137,12 @@ describe("buildSummaryCsv", () => {
     // Raw number, no ₹ or commas, so a spreadsheet can sum it.
     expect(row).toContain("11700");
     expect(row).not.toContain("₹11,700");
+  });
+
+  it("exports purchased and pending boxes with the pending kit names", () => {
+    const [header, row] = buildSummaryCsv([makeRow()]).replace("﻿", "").trim().split("\r\n");
+    expect(header).toContain("Order Value Note,Purchased Boxes,Purchased Value (INR),Pending Boxes,Pending Kits,Order Status");
+    expect(row).toContain(",2,13000,2,PRO FACT IRON UP ×2,");
   });
 
   it("leaves the amount cell empty (not 0) when unpriced", () => {

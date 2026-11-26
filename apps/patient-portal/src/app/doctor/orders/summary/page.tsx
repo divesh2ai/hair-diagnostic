@@ -24,6 +24,7 @@ import {
   deltaSummary,
   systemRecommendedText,
   kitListText,
+  pendingKitsText,
 } from "@/lib/doctor/orderSummary/present";
 import type {
   SummaryRow,
@@ -630,9 +631,7 @@ function SummaryTableRow({
           </span>
           {row.purchase.pendingKits.length > 0 && (
             <span className="block text-left text-xs text-[color:var(--hd-text-secondary)]" data-col="pending-kits">
-              {row.purchase.pendingKits
-                .map((k) => `${row.finalKits.find((f) => f.kitId === k.kitId)?.displayName ?? k.kitId} ×${k.boxes}`)
-                .join("; ")}
+              {pendingKitsText(row)}
             </span>
           )}
         </td>

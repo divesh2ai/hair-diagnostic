@@ -11,6 +11,7 @@ import {
   deltaColumns,
   deltaSummary,
   kitListText,
+  pendingKitsText,
   systemRecommendedText,
 } from "./present";
 
@@ -31,6 +32,10 @@ const COLUMNS = [
   "Final Kit Count",
   "Final Order Amount (INR)",
   "Order Value Note",
+  "Purchased Boxes",
+  "Purchased Value (INR)",
+  "Pending Boxes",
+  "Pending Kits",
   "Order Status",
   "Assessment Reference",
 ] as const;
@@ -75,6 +80,11 @@ function rowToCells(row: SummaryRow): (string | number)[] {
     // Raw numeric — empty (not 0) when unavailable, so a SUM is not understated.
     row.totalInr ?? "",
     row.totalInr === null ? "Indicative value unavailable — kit not on price sheet" : "Indicative",
+    row.purchase.purchasedBoxes,
+    // Empty (not 0) when a purchased kit is unpriced, as for the order amount.
+    row.purchase.purchasedValueInr ?? "",
+    row.purchase.pendingBoxes,
+    pendingKitsText(row),
     STATUS_LABEL[row.status],
     row.assessmentId,
   ];

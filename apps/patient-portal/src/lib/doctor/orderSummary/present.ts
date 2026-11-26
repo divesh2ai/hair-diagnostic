@@ -5,7 +5,7 @@
 // no exceljs — safe to import on the client.
 
 import type { OrderDelta } from "./delta";
-import type { SummaryKitLine } from "./query";
+import type { SummaryKitLine, SummaryRow } from "./query";
 
 /**
  * The subset of a summary row these formatters read. Declared structurally so
@@ -96,6 +96,14 @@ export function deltaSummary(row: PresentableRow): string {
     case "modified":
       return deltaLines(row).join("; ");
   }
+}
+
+/** Pending kits by display name with boxes left, e.g. "FPHL Pro ×2; TE Gold ×1". */
+export function pendingKitsText(row: Pick<SummaryRow, "finalKits" | "purchase">): string {
+  if (row.purchase.pendingKits.length === 0) return "—";
+  return row.purchase.pendingKits
+    .map((k) => `${row.finalKits.find((f) => f.kitId === k.kitId)?.displayName ?? k.kitId} ×${k.boxes}`)
+    .join("; ");
 }
 
 export function kitListText(lines: SummaryKitLine[]): string {
