@@ -117,6 +117,9 @@ export const CANONICAL_KIT_IDS = Object.freeze([
   "F_PCOS_VEG_1",
   "EARLY_GREYING_CARE_2_VEG",
   "META_B_POST_M_2",
+  // Clinic-confirmed 2026-11-26: Meta B Menopause sells at the Post M 2 price
+  // (₹3,347) but stays its own product, not collapsed onto META_B_POST_M_2.
+  "META_B_MENOPAUSE",
 ] as const);
 
 export type CanonicalKitId = (typeof CANONICAL_KIT_IDS)[number];
@@ -245,7 +248,7 @@ export const APPROVED_KIT_ALIASES: Readonly<Record<string, CanonicalKitId>> =
     "F-PCOS VEG -1": "F_PCOS_VEG_1", // sheet: F-PCOS VEG-1 ₹2,215
     "EARLY GREYING CARE VEG": "EARLY_GREYING_CARE_2_VEG", // sheet: EARLY GREYING CARE 2 VEG ₹2,233
     "PRO FACT META B POSTMENOPAUSE": "META_B_POST_M_2", // sheet: PRO FACT META B - POST M 2 ₹3,347
-    // "PRO FACT META B MENOPAUSE" stays UNRESOLVED: no sheet row (clinic, 2026-11-25).
+    "PRO FACT META B MENOPAUSE": "META_B_MENOPAUSE", // clinic 2026-11-26: priced as Post M 2, ₹3,347
   });
 
 /**

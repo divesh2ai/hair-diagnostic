@@ -23,7 +23,7 @@ describe("order summary purchase progress", () => {
     expect(purchaseProgressFor(["FPHL", "MPHL"], undefined)).toEqual({ purchasedBoxes: 0, pendingBoxes: 4, purchasedValueInr: 0, pendingKits: [{ kitId: "FPHL", boxes: 2 }, { kitId: "MPHL", boxes: 2 }] });
   });
   it("value is unavailable when a purchased kit has no approved price", () => {
-    const p = purchaseProgressFor(["PRO FACT META B MENOPAUSE"], new Map([["PRO FACT META B MENOPAUSE", { prescribed: 2, purchased: 1 }]]));
-    expect(p).toEqual({ purchasedBoxes: 1, pendingBoxes: 1, purchasedValueInr: null, pendingKits: [{ kitId: "PRO FACT META B MENOPAUSE", boxes: 1 }] });
+    const p = purchaseProgressFor(["MYSTERY KIT"], new Map([["MYSTERY KIT", { prescribed: 2, purchased: 1 }]]));
+    expect(p).toEqual({ purchasedBoxes: 1, pendingBoxes: 1, purchasedValueInr: null, pendingKits: [{ kitId: "MYSTERY KIT", boxes: 1 }] });
   });
 });

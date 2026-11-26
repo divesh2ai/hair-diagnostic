@@ -151,6 +151,8 @@ export const APPROVED_KIT_PRICES_MINOR: Readonly<Record<string, number>> =
     F_PCOS_VEG_1: rupeesToMinor(2215),
     EARLY_GREYING_CARE_2_VEG: rupeesToMinor(2233),
     META_B_POST_M_2: rupeesToMinor(3347),
+    // Clinic-confirmed 2026-11-26: same price as Meta B Post M 2.
+    META_B_MENOPAUSE: rupeesToMinor(3347),
   });
 
 /**

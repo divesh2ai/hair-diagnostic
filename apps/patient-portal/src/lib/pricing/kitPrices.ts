@@ -71,6 +71,7 @@ export const KIT_PRICE_INR: Record<string, number> = {
   F_PCOS_VEG_1: 2215,
   EARLY_GREYING_CARE_2_VEG: 2233,
   META_B_POST_M_2: 3347,
+  META_B_MENOPAUSE: 3347, // clinic 2026-11-26: priced as Post M 2
 };
 
 const DEFAULT_PRICE_INR = 5500;

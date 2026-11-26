@@ -161,6 +161,8 @@ describe("kit identity", () => {
         "F-PCOS VEG -1",
         "EARLY GREYING CARE VEG",
         "PRO FACT META B POSTMENOPAUSE",
+        // Clinic-confirmed 2026-11-26: priced as Post M 2.
+        "PRO FACT META B MENOPAUSE",
       ].sort(),
     );
   });
@@ -274,6 +276,8 @@ describe("kit pricing authority", () => {
       ...APPROVED_2026_10_15,
       // Clinic sheet "Hair Product price.xlsx", 2026-11-25: separate products.
       "F_PCOS_1", "F_PCOS_VEG_1", "EARLY_GREYING_CARE_2_VEG", "META_B_POST_M_2",
+      // Clinic, 2026-11-26: Meta B Menopause at the Post M 2 price.
+      "META_B_MENOPAUSE",
     ];
     expect(Object.keys(APPROVED_KIT_PRICES_MINOR).sort()).toEqual(
       [...approved].sort(),

@@ -13,7 +13,7 @@ describe("order summary unit price", () => {
     expect(unitPriceInr("FPHL")).toBe(3601);
   });
   it("leaves unapproved or unknown kits unpriced, never a default", () => {
-    expect(unitPriceInr("PRO FACT META B MENOPAUSE")).toBeNull();
+    expect(unitPriceInr("PRO FACT META B MENOPAUSE")).toBe(3347);
     expect(unitPriceInr("MYSTERY KIT")).toBeNull();
   });
 });
