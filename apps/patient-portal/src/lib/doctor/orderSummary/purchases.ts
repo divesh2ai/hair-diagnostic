@@ -13,6 +13,8 @@ export interface PurchaseProgress {
   pendingBoxes: number;
   /** Value of the purchased boxes at the approved price; null if any is unpriced. */
   purchasedValueInr: number | null;
+  /** Kits with boxes still to buy, in prescription order. */
+  pendingKits: { kitId: string; boxes: number }[];
 }
 
 type Tx = Pick<PrismaClient, "$queryRaw">;
@@ -54,16 +56,19 @@ export function purchaseProgressFor(kitIds: string[], lines: Map<string, LineAgg
   let purchasedBoxes = 0;
   let pendingBoxes = 0;
   let value: number | null = 0;
+  const pendingKits: { kitId: string; boxes: number }[] = [];
   for (const kitId of kitIds) {
     const line = lines?.get(kitId);
     const prescribed = line?.prescribed ?? DEFAULT_KIT_QUANTITY;
     const purchased = Math.min(prescribed, line?.purchased ?? 0);
     purchasedBoxes += purchased;
-    pendingBoxes += Math.max(0, prescribed - purchased);
+    const left = Math.max(0, prescribed - purchased);
+    pendingBoxes += left;
+    if (left > 0) pendingKits.push({ kitId, boxes: left });
     if (purchased > 0) {
       const unit = unitPriceInr(kitId);
       value = unit == null || value == null ? null : value + unit * purchased;
     }
   }
-  return { purchasedBoxes, pendingBoxes, purchasedValueInr: value };
+  return { purchasedBoxes, pendingBoxes, purchasedValueInr: value, pendingKits };
 }

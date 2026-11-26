@@ -624,10 +624,17 @@ function SummaryTableRow({
             <span className="block text-xs text-[color:var(--hd-text-muted)]">{formatInr(row.purchase.purchasedValueInr)}</span>
           )}
         </td>
-        <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums" data-col="pending">
+        <td className="px-3 py-3 text-right tabular-nums" data-col="pending">
           <span className={row.purchase.pendingBoxes > 0 ? "font-semibold text-[color:var(--hd-attention)]" : "text-[color:var(--hd-text-muted)]"}>
             {row.purchase.pendingBoxes}
           </span>
+          {row.purchase.pendingKits.length > 0 && (
+            <span className="block text-left text-xs text-[color:var(--hd-text-secondary)]" data-col="pending-kits">
+              {row.purchase.pendingKits
+                .map((k) => `${row.finalKits.find((f) => f.kitId === k.kitId)?.displayName ?? k.kitId} ×${k.boxes}`)
+                .join("; ")}
+            </span>
+          )}
         </td>
       </tr>
       {expanded && (
