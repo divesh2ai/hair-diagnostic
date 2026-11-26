@@ -27,3 +27,11 @@ describe("cart always shows persisted purchased and pending totals", () => {
     expect(PANEL).toMatch(/purchasedBoxesTotal > 0 && selectedBoxes === 0 \?/);
   });
 });
+
+describe("purchase history lists the kits still pending", () => {
+  it("shows each pending kit by name with its remaining boxes", () => {
+    expect(PANEL).toContain('data-testid="cart-pending-kits"');
+    expect(PANEL).toMatch(/pendingLines = lines\.filter\(\(l\) => l\.remainingBoxes > 0\)/);
+    expect(PANEL).toMatch(/labelOf\(l\.kitId\)\}<\/td>\s*<td[^>]*>\{l\.remainingBoxes\}/);
+  });
+});

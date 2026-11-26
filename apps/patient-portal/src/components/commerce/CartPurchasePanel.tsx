@@ -90,6 +90,7 @@ export function CartPurchasePanel({
   const purchasedValue = lines.some((l) => boughtOf(l) > 0 && priceOf(l.kitId) == null)
     ? null : lines.reduce((s, l) => s + boughtOf(l) * (priceOf(l.kitId) ?? 0), 0);
   const pendingBoxesTotal = lines.reduce((s, l) => s + l.remainingBoxes, 0);
+  const pendingLines = lines.filter((l) => l.remainingBoxes > 0);
 
   async function save() {
     if (inFlight.current) return;
@@ -287,6 +288,32 @@ export function CartPurchasePanel({
               })}
             </tbody>
           </table>
+          <p className="mt-4 text-xs font-medium uppercase tracking-wide text-amber-800">Pending for follow-up</p>
+          {pendingLines.length === 0 ? (
+            <p className="mt-1 text-sm text-slate-600" data-testid="cart-pending-kits">None. Every prescribed kit is purchased.</p>
+          ) : (
+            <table className="mt-1 w-full text-sm" data-testid="cart-pending-kits">
+              <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th className="py-1.5 pr-3 font-medium">Kit</th>
+                  <th className="py-1.5 pr-3 text-right font-medium">Boxes</th>
+                  <th className="py-1.5 text-right font-medium">Value</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100 text-slate-700">
+                {pendingLines.map((l) => {
+                  const unit = priceOf(l.kitId);
+                  return (
+                    <tr key={`pending-${l.kitId}`}>
+                      <td className="py-2 pr-3">{labelOf(l.kitId)}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums font-semibold text-amber-700">{l.remainingBoxes}</td>
+                      <td className="py-2 text-right tabular-nums">{unit == null ? "—" : money(unit * l.remainingBoxes)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
         </details>
       )}
     </section>
