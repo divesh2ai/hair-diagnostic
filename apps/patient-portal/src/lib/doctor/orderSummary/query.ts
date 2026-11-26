@@ -35,6 +35,7 @@ import { getKitInfo } from "@hairos/packages/registries/kits/info";
 import { extractKitIds } from "@/lib/consultation/approveAndCreateOrder";
 import { buildClinicalSummary } from "@/lib/doctor/clinicalSummary";
 import { computeOrderDelta, type OrderDelta } from "./delta";
+import { loadPurchaseLines, purchaseProgressFor, type PurchaseProgress } from "./purchases";
 
 /**
  * Hard ceiling on one report load. The row set is assembled in memory so
@@ -112,6 +113,8 @@ export interface SummaryRow {
   totalInr: number | null;
   /** Reasons a figure on this row is less than fully trustworthy. */
   dataQualityFlags: string[];
+  /** Boxes bought on the cart vs still pending for the next follow-up. */
+  purchase: PurchaseProgress;
 }
 
 export interface SummaryMetrics {
@@ -331,6 +334,8 @@ export async function loadPatientOrderSummary(
       }),
     ]);
 
+    const purchaseLines = await loadPurchaseLines(tx, intents.map((i) => i.id));
+
     const approvedById = new Map(
       approvedVersions.map((v) => [v.id, v.content as unknown as Consultation]),
     );
@@ -386,6 +391,7 @@ export async function loadPatientOrderSummary(
         delta,
         totalInr,
         dataQualityFlags,
+        purchase: purchaseProgressFor(i.kitIds, purchaseLines.get(i.id)),
       };
     });
 

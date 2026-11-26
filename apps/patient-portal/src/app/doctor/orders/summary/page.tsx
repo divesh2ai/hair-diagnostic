@@ -463,7 +463,7 @@ export default function PatientOrderSummaryPage() {
         ) : (
           <div className="hd-card overflow-hidden p-0">
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[1100px] border-collapse text-sm">
+              <table className="w-full min-w-[1240px] border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-[color:var(--hd-border)] text-left">
                     <Th className="w-8" />
@@ -494,6 +494,8 @@ export default function PatientOrderSummaryPage() {
                       dir={dir}
                       onClick={() => onSort("total")}
                     />
+                    <Th className="text-right">Purchased</Th>
+                    <Th className="text-right">Pending</Th>
                   </tr>
                 </thead>
                 <tbody>
@@ -616,10 +618,21 @@ function SummaryTableRow({
             <span className="hd-value font-semibold">{formatInr(row.totalInr)}</span>
           )}
         </td>
+        <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums" data-col="purchased">
+          <span className="hd-value font-medium">{row.purchase.purchasedBoxes}</span>
+          {row.purchase.purchasedBoxes > 0 && row.purchase.purchasedValueInr !== null && (
+            <span className="block text-xs text-[color:var(--hd-text-muted)]">{formatInr(row.purchase.purchasedValueInr)}</span>
+          )}
+        </td>
+        <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums" data-col="pending">
+          <span className={row.purchase.pendingBoxes > 0 ? "font-semibold text-[color:var(--hd-attention)]" : "text-[color:var(--hd-text-muted)]"}>
+            {row.purchase.pendingBoxes}
+          </span>
+        </td>
       </tr>
       {expanded && (
         <tr className="border-b border-[color:var(--hd-border)] bg-[color:var(--hd-surface-sunken)]">
-          <td colSpan={12} className="px-6 py-4">
+          <td colSpan={14} className="px-6 py-4">
             <RowDetails row={row} />
           </td>
         </tr>

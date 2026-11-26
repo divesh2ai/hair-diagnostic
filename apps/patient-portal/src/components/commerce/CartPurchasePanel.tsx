@@ -264,14 +264,29 @@ export function CartPurchasePanel({
       {purchases.length > 0 && (
         <details className="rounded-xl border border-stone-200 bg-white p-3" open>
           <summary className="cursor-pointer text-sm font-medium text-slate-800">Purchase history</summary>
-          <ul className="mt-2 divide-y divide-stone-100">
-            {purchases.map((p, i) => (
-              <li key={`${p.kitId}-${p.occurredAt}-${i}`} className="flex justify-between py-2 text-sm text-slate-700">
-                <span>{labelOf(p.kitId)} × {p.boxes}</span>
-                <span className="text-slate-500">{new Date(p.occurredAt).toLocaleDateString("en-IN")}</span>
-              </li>
-            ))}
-          </ul>
+          <table className="mt-2 w-full text-sm" data-testid="cart-purchase-history">
+            <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
+              <tr>
+                <th className="py-1.5 pr-3 font-medium">Date</th>
+                <th className="py-1.5 pr-3 font-medium">Kit</th>
+                <th className="py-1.5 pr-3 text-right font-medium">Boxes</th>
+                <th className="py-1.5 text-right font-medium">Value</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-100 text-slate-700">
+              {purchases.map((p, i) => {
+                const unit = priceOf(p.kitId);
+                return (
+                  <tr key={`${p.kitId}-${p.occurredAt}-${i}`}>
+                    <td className="py-2 pr-3 whitespace-nowrap text-slate-500">{new Date(p.occurredAt).toLocaleDateString("en-IN")}</td>
+                    <td className="py-2 pr-3">{labelOf(p.kitId)}</td>
+                    <td className="py-2 pr-3 text-right tabular-nums">{p.boxes}</td>
+                    <td className="py-2 text-right tabular-nums">{unit == null ? "—" : money(unit * p.boxes)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </details>
       )}
     </section>
