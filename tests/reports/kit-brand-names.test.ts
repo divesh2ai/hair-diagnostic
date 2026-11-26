@@ -10,10 +10,10 @@ describe("patient-facing kit brand names", () => {
   it.each([
     ["PRO IMMUNE GOLD", "Pro Immune 5"],
     ["PRO IMMUNE VEG", "Pro Immune 5"],
-    ["MPHL", "MPHL Pro"],
-    ["MPHL PLUS", "MPHL Pro"],
-    ["FPHL", "FPHL Pro"],
-    ["FPHL PLUS", "FPHL Pro"],
+    ["MPHL", "HAIR FACT MPHL Pro"],
+    ["MPHL PLUS", "HAIR FACT MPHL Pro"],
+    ["FPHL", "HAIR FACT FPHL Pro"],
+    ["FPHL PLUS", "HAIR FACT FPHL Pro"],
   ])("maps %s to %s", (kitId, expectedName) => {
     expect(brandNameFor(kitId)).toBe(expectedName);
   });

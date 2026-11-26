@@ -120,6 +120,8 @@ export const CANONICAL_KIT_IDS = Object.freeze([
   // Clinic-confirmed 2026-11-26: Meta B Menopause sells at the Post M 2 price
   // (₹3,347) but stays its own product, not collapsed onto META_B_POST_M_2.
   "META_B_MENOPAUSE",
+  // Clinic-confirmed 2026-11-26: its own product, priced as GI Gold (₹3,651).
+  "GI_GOLD_VEG",
 ] as const);
 
 export type CanonicalKitId = (typeof CANONICAL_KIT_IDS)[number];
@@ -254,6 +256,10 @@ export const APPROVED_KIT_ALIASES: Readonly<Record<string, CanonicalKitId>> =
     "PRO FACT META B POSTMENOPAUSE VEG": "POST_MENOPAUSE_VEG", // clinic 2026-11-26: ₹2,142
     // Spelling the condition registry emits (conditionKitRegistry.ts), no spaces.
     "HEALTHY-9": "HEALTHY_9",
+    // Clinic 2026-11-26: the PLUS spellings are HAIR FACT MPHL Pro / FPHL Pro.
+    "MPHL PLUS": "MPHL", // ₹3,655
+    "FPHL PLUS": "FPHL", // ₹3,601
+    "PRO FACT GI GOLD VEG": "GI_GOLD_VEG", // clinic 2026-11-26: ₹3,651
   });
 
 /**

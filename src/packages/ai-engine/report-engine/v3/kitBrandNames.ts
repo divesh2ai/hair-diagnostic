@@ -27,10 +27,11 @@ export const KIT_BRAND_NAMES: Record<string, string> = {
   "HAIR FACT ALOPECIA AREATA": "Hair Fact Alopecia Areata",
 
   // ── Pattern hair loss (AGA) ──────────────────────────────────────────
-  MPHL: "MPHL Pro",
-  "MPHL PLUS": "MPHL Pro",
-  FPHL: "FPHL Pro",
-  "FPHL PLUS": "FPHL Pro",
+  // Clinic price-sheet names (2026-11-26).
+  MPHL: "HAIR FACT MPHL Pro",
+  "MPHL PLUS": "HAIR FACT MPHL Pro",
+  FPHL: "HAIR FACT FPHL Pro",
+  "FPHL PLUS": "HAIR FACT FPHL Pro",
 
   // ── Metabolic / endocrine ────────────────────────────────────────────
   "PRO FACT META B": "Pro Fact Meta B",

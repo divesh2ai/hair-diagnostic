@@ -48,6 +48,9 @@ describe("kits added from the 2026-11-25 sheet as their own products", () => {
     ["PRO FACT POST HYSTERECTOMY RESET", "POST_HYSTERECTOMY_RESET", 6629],
     ["PRO FACT META B POSTMENOPAUSE VEG", "POST_MENOPAUSE_VEG", 2142],
     ["HEALTHY-9", "HEALTHY_9", 1351],
+    ["MPHL PLUS", "MPHL", 3655],
+    ["FPHL PLUS", "FPHL", 3601],
+    ["PRO FACT GI GOLD VEG", "GI_GOLD_VEG", 3651],
   ])("%s → %s at ₹%i", (raw, canonical, rupees) => {
     expect(resolveKitIdentity(raw)).toMatchObject({ status: "RESOLVED", canonicalKitId: canonical });
     expect(getKitPrice(canonical)).toMatchObject({ status: "PRICE_APPROVED", amountMinor: rupees * 100 });

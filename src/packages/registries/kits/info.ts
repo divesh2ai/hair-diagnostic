@@ -211,7 +211,8 @@ const ENTRIES: Record<string, KitInfo> = {
   },
 
   MPHL: {
-    displayName: "MPHL Pro",
+    // Clinic price-sheet name (2026-11-26); MPHL PLUS is the same product.
+    displayName: "HAIR FACT MPHL Pro",
     diagnosisInsight:
       "The thinning pattern is consistent with Androgenetic Alopecia — a progressive condition driven by androgen (DHT) activity, follicular sensitivity, inflammation, and metabolic imbalance. This produces gradual follicle miniaturisation, reduced density, and shorter growth cycles.",
     treatmentObjective:
@@ -243,7 +244,8 @@ const ENTRIES: Record<string, KitInfo> = {
   },
 
   FPHL: {
-    displayName: "FPHL Pro",
+    // Clinic price-sheet name (2026-11-26); FPHL PLUS is the same product.
+    displayName: "HAIR FACT FPHL Pro",
     diagnosisInsight:
       "The thinning pattern is consistent with Female Pattern Hair Loss, driven by a combination of androgen (DHT) activity, follicular sensitivity, inflammation, oxidative stress, and metabolic dysfunction. Over time this produces progressive thinning, weaker strands, and reduced density.",
     treatmentObjective:

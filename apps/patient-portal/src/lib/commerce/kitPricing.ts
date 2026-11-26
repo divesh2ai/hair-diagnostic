@@ -156,6 +156,7 @@ export const APPROVED_KIT_PRICES_MINOR: Readonly<Record<string, number>> =
     // Clinic-confirmed 2026-11-26.
     POST_HYSTERECTOMY_RESET: rupeesToMinor(6629),
     POST_MENOPAUSE_VEG: rupeesToMinor(2142), // approved at its displayed MRP
+    GI_GOLD_VEG: rupeesToMinor(3651),
   });
 
 /**
