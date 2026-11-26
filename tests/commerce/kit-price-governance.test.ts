@@ -100,9 +100,10 @@ describe("kit identity", () => {
     expect(resolveKitIdentity("PCOS").status).toBe("RESOLVED");
   });
 
-  it("3. reports POST_HYSTERECTOMY_RESET as MISSING, not RESOLVED", () => {
+  it("3. resolves POST_HYSTERECTOMY_RESET now that the clinic priced it (2026-11-26)", () => {
     const id = resolveKitIdentity("POST_HYSTERECTOMY_RESET");
-    expect(id.status).toBe("MISSING");
+    expect(id.status).toBe("RESOLVED");
+    expect(resolveKitIdentity("PRO FACT POST HYSTERECTOMY RESET").canonicalKitId).toBe("POST_HYSTERECTOMY_RESET");
     expect(id.canonicalKitId).toBe("POST_HYSTERECTOMY_RESET");
     expect(CANONICAL_KIT_IDS).toContain("POST_HYSTERECTOMY_RESET");
   });
@@ -163,6 +164,9 @@ describe("kit identity", () => {
         "PRO FACT META B POSTMENOPAUSE",
         // Clinic-confirmed 2026-11-26: priced as Post M 2.
         "PRO FACT META B MENOPAUSE",
+        "PRO FACT POST HYSTERECTOMY RESET",
+        "PRO FACT META B POSTMENOPAUSE VEG",
+        "HEALTHY-9",
       ].sort(),
     );
   });
@@ -170,7 +174,7 @@ describe("kit identity", () => {
 
 describe("kit pricing authority", () => {
   it("5. reports PRICE_MISSING without substituting a default", () => {
-    const p = getKitPrice("POST_HYSTERECTOMY_RESET");
+    const p = getKitPrice("NOT_A_REAL_KIT");
     expect(p.status).toBe("PRICE_MISSING");
     expect(p.amountMinor).toBeNull();
     // The legacy helper would have answered Rs 5,500 here.
@@ -278,6 +282,8 @@ describe("kit pricing authority", () => {
       "F_PCOS_1", "F_PCOS_VEG_1", "EARLY_GREYING_CARE_2_VEG", "META_B_POST_M_2",
       // Clinic, 2026-11-26: Meta B Menopause at the Post M 2 price.
       "META_B_MENOPAUSE",
+      // Clinic, 2026-11-26.
+      "POST_HYSTERECTOMY_RESET", "POST_MENOPAUSE_VEG",
     ];
     expect(Object.keys(APPROVED_KIT_PRICES_MINOR).sort()).toEqual(
       [...approved].sort(),
@@ -299,9 +305,10 @@ describe("kit pricing authority", () => {
     // LACTIHEALTH (+ veg) subsequently (APPROVED_LACTIHEALTH); and
     // PRO_FACT_THYROID_CARE, EARLY_GREYING_CARE_GOLD, HEALTHY_9, ALOPECIA_AREATA
     // and OXIDATIVE_STRESS on 2026-10-15 (APPROVED_2026_10_15). Only the
-    // POST_MENOPAUSE pair remains deliberately MRP-only, so every kit that
-    // remains here must still be unable to charge a patient.
-    for (const kitId of ["POST_MENOPAUSE", "POST_MENOPAUSE_VEG"]) {
+    // POST_MENOPAUSE pair remained deliberately MRP-only; POST_MENOPAUSE_VEG
+    // was clinic-approved 2026-11-26, so only POST_MENOPAUSE remains here and
+    // it must still be unable to charge a patient.
+    for (const kitId of ["POST_MENOPAUSE"]) {
       expect(getKitPrice(kitId).status).not.toBe("PRICE_APPROVED");
     }
   });
@@ -358,7 +365,8 @@ describe("combined sellability matrix", () => {
   // A clinical spelling with no approved alias — the current UNRESOLVED example
   // now that PRO FACT META B PCOS has been promoted to an approved alias.
   const unresolved = resolveKitIdentity("HAIR FACT POST MENOPAUSE VEG");
-  const missing = resolveKitIdentity("POST_HYSTERECTOMY_RESET");
+  // No canonical kit is MISSING since 2026-11-26; build the state directly.
+  const missing = { ...resolveKitIdentity("POST_HYSTERECTOMY_RESET"), status: "MISSING" as const };
 
   it("8. RESOLVED + PRICE_APPROVED is eligible", () => {
     const d = canSellToPatient({
@@ -418,7 +426,7 @@ describe("patient charging boundary", () => {
   // reconciled for budget substitution on 2026-09-08 (see the reconciliation
   // block above). These still cannot be charged; TE_GOLD/MPHL/FPHL etc. are
   // deliberately NOT used here any more, since reconciliation approved them.
-  const STILL_UNAPPROVED = ["POST_MENOPAUSE", "POST_MENOPAUSE_VEG"];
+  const STILL_UNAPPROVED = ["POST_MENOPAUSE"];
 
   it("13. a kit with no approved price still cannot produce a chargeable amount", () => {
     for (const kitId of STILL_UNAPPROVED) {

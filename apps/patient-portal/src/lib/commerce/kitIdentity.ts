@@ -129,13 +129,14 @@ const CANONICAL = new Set<string>(CANONICAL_KIT_IDS);
 /**
  * Canonical kits that exist in the reference catalogue but are NOT offerable.
  *
- * POST_HYSTERECTOMY_RESET has no price anywhere in the repository, and the
+ * Empty since 2026-11-26, when the clinic priced POST_HYSTERECTOMY_RESET
+ * (₹6,629). Before that it had no price anywhere in the repository, and the
  * orderable catalogue `/api/kits` serves is keyed off the price table — so it
  * has never been listed. Recording it here makes that an explicit state
  * (MISSING) rather than an accident of a missing map entry.
  */
 export const NON_SELLABLE_CANONICAL_KITS = Object.freeze(
-  new Set<string>(["POST_HYSTERECTOMY_RESET"]),
+  new Set<string>([]),
 );
 
 /**
@@ -249,6 +250,10 @@ export const APPROVED_KIT_ALIASES: Readonly<Record<string, CanonicalKitId>> =
     "EARLY GREYING CARE VEG": "EARLY_GREYING_CARE_2_VEG", // sheet: EARLY GREYING CARE 2 VEG ₹2,233
     "PRO FACT META B POSTMENOPAUSE": "META_B_POST_M_2", // sheet: PRO FACT META B - POST M 2 ₹3,347
     "PRO FACT META B MENOPAUSE": "META_B_MENOPAUSE", // clinic 2026-11-26: priced as Post M 2, ₹3,347
+    "PRO FACT POST HYSTERECTOMY RESET": "POST_HYSTERECTOMY_RESET", // clinic 2026-11-26: ₹6,629
+    "PRO FACT META B POSTMENOPAUSE VEG": "POST_MENOPAUSE_VEG", // clinic 2026-11-26: ₹2,142
+    // Spelling the condition registry emits (conditionKitRegistry.ts), no spaces.
+    "HEALTHY-9": "HEALTHY_9",
   });
 
 /**

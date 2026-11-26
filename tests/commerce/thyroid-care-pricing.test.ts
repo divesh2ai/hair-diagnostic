@@ -45,6 +45,9 @@ describe("kits added from the 2026-11-25 sheet as their own products", () => {
     ["EARLY GREYING CARE VEG", "EARLY_GREYING_CARE_2_VEG", 2233],
     ["PRO FACT META B POSTMENOPAUSE", "META_B_POST_M_2", 3347],
     ["PRO FACT META B MENOPAUSE", "META_B_MENOPAUSE", 3347],
+    ["PRO FACT POST HYSTERECTOMY RESET", "POST_HYSTERECTOMY_RESET", 6629],
+    ["PRO FACT META B POSTMENOPAUSE VEG", "POST_MENOPAUSE_VEG", 2142],
+    ["HEALTHY-9", "HEALTHY_9", 1351],
   ])("%s → %s at ₹%i", (raw, canonical, rupees) => {
     expect(resolveKitIdentity(raw)).toMatchObject({ status: "RESOLVED", canonicalKitId: canonical });
     expect(getKitPrice(canonical)).toMatchObject({ status: "PRICE_APPROVED", amountMinor: rupees * 100 });

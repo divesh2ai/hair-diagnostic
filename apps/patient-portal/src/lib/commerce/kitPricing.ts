@@ -138,8 +138,8 @@ export const APPROVED_KIT_PRICES_MINOR: Readonly<Record<string, number>> =
     // ── Approved 2026-10-15 (clinic-confirmed) ───────────────────────────────
     // These kits were orderable with a displayed MRP but no approved charge, so
     // any order containing them could not be totalled. Approved for patient sale
-    // at their displayed MRP. POST_MENOPAUSE / POST_MENOPAUSE_VEG are
-    // deliberately NOT here — their MRP stays distinct from an approved charge
+    // at their displayed MRP. POST_MENOPAUSE was
+    // deliberately NOT here (POST_MENOPAUSE_VEG was approved 2026-11-26, below) — their MRP stays distinct from an approved charge
     // pending a separate decision. Purchasing stays disabled at launch.
     OXIDATIVE_STRESS: rupeesToMinor(3651), // sheet 2026-11-25 (was 5100)
     ALOPECIA_AREATA: rupeesToMinor(3295),
@@ -153,6 +153,9 @@ export const APPROVED_KIT_PRICES_MINOR: Readonly<Record<string, number>> =
     META_B_POST_M_2: rupeesToMinor(3347),
     // Clinic-confirmed 2026-11-26: same price as Meta B Post M 2.
     META_B_MENOPAUSE: rupeesToMinor(3347),
+    // Clinic-confirmed 2026-11-26.
+    POST_HYSTERECTOMY_RESET: rupeesToMinor(6629),
+    POST_MENOPAUSE_VEG: rupeesToMinor(2142), // approved at its displayed MRP
   });
 
 /**

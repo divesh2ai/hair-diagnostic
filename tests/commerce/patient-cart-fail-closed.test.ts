@@ -244,7 +244,8 @@ describe("no misleading total, no monetary progression", () => {
     // price (their MRP is kept distinct from an approved charge). ALOPECIA_AREATA
     // / HEALTHY_9 are deliberately NOT used here any more — approved for patient
     // sale on 2026-10-15.
-    const order = evaluateOrderForPatientCharge(["POST_MENOPAUSE", "POST_MENOPAUSE_VEG"]);
+    // POST_MENOPAUSE_VEG was approved 2026-11-26; POST_MENOPAUSE is still MRP-only.
+    const order = evaluateOrderForPatientCharge(["POST_MENOPAUSE"]);
     expect(order.chargeable).toBe(false);
     expect(order.totalAmountMinor).toBeNull();
     expect(order.blockingReasons).toContain("PRICE_NOT_APPROVED");
@@ -289,7 +290,7 @@ describe("no misleading total, no monetary progression", () => {
     const realOrders = [
       ["HAIR FACT POST MENOPAUSE VEG", "IRON UP GOLD"],
       ["HAIR FACT TE GOLD", "POST_MENOPAUSE"],
-      ["POST_MENOPAUSE_VEG"],
+      ["POST_MENOPAUSE", "IRON UP GOLD"], // POST_MENOPAUSE_VEG approved 2026-11-26
     ];
     for (const kits of realOrders) {
       const order = evaluateOrderForPatientCharge(kits);

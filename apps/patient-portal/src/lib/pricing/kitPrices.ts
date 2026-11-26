@@ -46,7 +46,7 @@ export const KIT_PRICE_INR: Record<string, number> = {
   PERI_MENOPAUSE: 4238,
   PERI_MENOPAUSE_VEG: 3745, // sheet 2026-11-25 (was 3602)
   POST_MENOPAUSE: 3347,
-  POST_MENOPAUSE_VEG: 2142, // not priced in sheet — prior figure retained
+  POST_MENOPAUSE_VEG: 2142, // clinic-approved 2026-11-26
   TE_GOLD: 3116, // sheet 2026-11-25 (was 3114)
   TE_GOLD_VEG: 3516, // sheet 2026-11-25 (was 3394)
   IRON_UP_GOLD: 2042,
@@ -72,6 +72,7 @@ export const KIT_PRICE_INR: Record<string, number> = {
   EARLY_GREYING_CARE_2_VEG: 2233,
   META_B_POST_M_2: 3347,
   META_B_MENOPAUSE: 3347, // clinic 2026-11-26: priced as Post M 2
+  POST_HYSTERECTOMY_RESET: 6629, // clinic 2026-11-26
 };
 
 const DEFAULT_PRICE_INR = 5500;
