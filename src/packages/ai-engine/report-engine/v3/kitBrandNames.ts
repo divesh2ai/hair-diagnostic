@@ -32,6 +32,7 @@ export const KIT_BRAND_NAMES: Record<string, string> = {
   "MPHL PLUS": "HAIR FACT MPHL Pro",
   FPHL: "HAIR FACT FPHL Pro",
   "FPHL PLUS": "HAIR FACT FPHL Pro",
+  "FPHL VEG": "HAIR FACT FPHL Pro Veg",
 
   // ── Metabolic / endocrine ────────────────────────────────────────────
   "PRO FACT META B": "Pro Fact Meta B",

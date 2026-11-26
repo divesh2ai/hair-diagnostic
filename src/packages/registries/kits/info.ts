@@ -1419,6 +1419,8 @@ const KIT_ID_VARIANTS: Record<string, { entry: keyof typeof ENTRIES; displayName
   TE_GOLD_VEG: { entry: "TE_GOLD", displayName: "HAIR FACT TE GOLD (Veg)" },
   PERI_MENOPAUSE_VEG: { entry: "PERI_MENOPAUSE", displayName: "HAIR FACT PERI MENOPAUSE (Veg)" },
   LACTIHEALTH_VEG: { entry: "LACTIHEALTH", displayName: "LACTIHEALTH (Veg)" },
+  // Clinic 2026-11-26: the engine's "FPHL VEG".
+  FPHL_VEG: { entry: "FPHL", displayName: "HAIR FACT FPHL Pro Veg" },
   META_B_HYPOTHYROID_VEG: {
     entry: "META_B_HYPOTHYROID",
     displayName: "PRO FACT META B - HYPOTHYROID 3 (Veg)",

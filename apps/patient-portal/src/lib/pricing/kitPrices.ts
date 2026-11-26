@@ -74,6 +74,7 @@ export const KIT_PRICE_INR: Record<string, number> = {
   META_B_MENOPAUSE: 3347, // clinic 2026-11-26: priced as Post M 2
   POST_HYSTERECTOMY_RESET: 6629, // clinic 2026-11-26
   GI_GOLD_VEG: 3651, // clinic 2026-11-26
+  FPHL_VEG: 3601, // clinic 2026-11-26: same as FPHL Pro
 };
 
 const DEFAULT_PRICE_INR = 5500;

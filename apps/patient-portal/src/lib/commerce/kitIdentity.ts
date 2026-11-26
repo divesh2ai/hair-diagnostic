@@ -122,6 +122,8 @@ export const CANONICAL_KIT_IDS = Object.freeze([
   "META_B_MENOPAUSE",
   // Clinic-confirmed 2026-11-26: its own product, priced as GI Gold (₹3,651).
   "GI_GOLD_VEG",
+  // Clinic-confirmed 2026-11-26: HAIR FACT FPHL Pro Veg, priced as FPHL Pro.
+  "FPHL_VEG",
 ] as const);
 
 export type CanonicalKitId = (typeof CANONICAL_KIT_IDS)[number];
@@ -260,6 +262,7 @@ export const APPROVED_KIT_ALIASES: Readonly<Record<string, CanonicalKitId>> =
     "MPHL PLUS": "MPHL", // ₹3,655
     "FPHL PLUS": "FPHL", // ₹3,601
     "PRO FACT GI GOLD VEG": "GI_GOLD_VEG", // clinic 2026-11-26: ₹3,651
+    "FPHL VEG": "FPHL_VEG", // HAIR FACT FPHL Pro Veg, clinic 2026-11-26: ₹3,601
   });
 
 /**

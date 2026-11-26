@@ -170,6 +170,7 @@ describe("kit identity", () => {
         "MPHL PLUS",
         "FPHL PLUS",
         "PRO FACT GI GOLD VEG",
+        "FPHL VEG",
       ].sort(),
     );
   });
@@ -286,7 +287,7 @@ describe("kit pricing authority", () => {
       // Clinic, 2026-11-26: Meta B Menopause at the Post M 2 price.
       "META_B_MENOPAUSE",
       // Clinic, 2026-11-26.
-      "POST_HYSTERECTOMY_RESET", "POST_MENOPAUSE_VEG", "GI_GOLD_VEG",
+      "POST_HYSTERECTOMY_RESET", "POST_MENOPAUSE_VEG", "GI_GOLD_VEG", "FPHL_VEG",
     ];
     expect(Object.keys(APPROVED_KIT_PRICES_MINOR).sort()).toEqual(
       [...approved].sort(),

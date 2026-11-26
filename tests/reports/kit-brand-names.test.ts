@@ -14,6 +14,7 @@ describe("patient-facing kit brand names", () => {
     ["MPHL PLUS", "HAIR FACT MPHL Pro"],
     ["FPHL", "HAIR FACT FPHL Pro"],
     ["FPHL PLUS", "HAIR FACT FPHL Pro"],
+    ["FPHL VEG", "HAIR FACT FPHL Pro Veg"],
   ])("maps %s to %s", (kitId, expectedName) => {
     expect(brandNameFor(kitId)).toBe(expectedName);
   });
