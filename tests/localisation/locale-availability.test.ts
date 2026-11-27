@@ -35,20 +35,27 @@ describe('resolveAvailableLocales', () => {
   it('preserves the platform ordering, not the clinic\'s array order', () => {
     // English first is a deliberate presentation choice; a clinic reordering
     // its column must not reorder the picker.
-    expect(resolveAvailableLocales(['MR', 'HI', 'EN'])).toEqual([...ASSESSMENT_LOCALES]);
+    expect(resolveAvailableLocales(['TE', 'MR', 'PA', 'HI', 'EN'])).toEqual([...ASSESSMENT_LOCALES]);
+  });
+
+  it('offers Punjabi and Telugu now that both ship a content pack', () => {
+    expect(resolveAvailableLocales(['EN', 'PA'])).toEqual(['en', 'pa']);
+    expect(resolveAvailableLocales(['EN', 'TE'])).toEqual(['en', 'te']);
+    expect(resolveAvailableLocales(['HI', 'PA', 'TE'])).toEqual(['hi', 'pa', 'te']);
   });
 
   it('drops languages the platform cannot render yet', () => {
-    // Tamil is a valid SupportedLanguage but has no content pack. Offering it
-    // would put the patient into an English assessment behind a Tamil label.
+    // Tamil and Gujarati are valid SupportedLanguages but have no content pack.
+    // Offering one would put the patient into an English assessment behind a
+    // Tamil/Gujarati label.
     expect(resolveAvailableLocales(['EN', 'TA'])).toEqual(['en']);
-    expect(resolveAvailableLocales(['HI', 'GU', 'PA'])).toEqual(['hi']);
+    expect(resolveAvailableLocales(['HI', 'GU', 'TA'])).toEqual(['hi']);
   });
 
   it('falls back to English rather than offering nothing', () => {
     // A clinic configured only for languages we cannot render must still be
     // able to take an assessment.
-    expect(resolveAvailableLocales(['TA', 'TE'])).toEqual(['en']);
+    expect(resolveAvailableLocales(['TA', 'GU'])).toEqual(['en']);
     expect(resolveAvailableLocales(['NONSENSE'])).toEqual(['en']);
   });
 

@@ -23,12 +23,15 @@ import { LOCALE_LABELS, LOCALES, isLocale, type Locale } from '@/lib/i18n/types'
  *
  * Adding a language is a content change: a chrome dictionary in `locales/`, a
  * content pack in `content/`, an entry here and one in `CONTENT_PACKS`.
- * Gujarati/Punjabi/Tamil/Telugu additionally need a script font (Marathi did
- * not — it shares Devanagari with Hindi). Kannada and Bengali are not in the
+ * Punjabi (Gurmukhi) and Telugu each needed a script font appended to the
+ * global font stacks — Noto Sans Gurmukhi / Noto Sans Telugu (see
+ * app/layout.tsx + globals.css) — because neither script is Devanagari, which
+ * the Hindi/Marathi faces already cover. Gujarati/Tamil would each need the
+ * same font step before being offered. Kannada and Bengali are not in the
  * platform `Locale` union or the Prisma enum yet, so those two also need a
  * registry entry and an additive enum migration.
  */
-export const ASSESSMENT_LOCALES = ['en', 'hi', 'mr'] as const satisfies readonly Locale[];
+export const ASSESSMENT_LOCALES = ['en', 'hi', 'mr', 'pa', 'te'] as const satisfies readonly Locale[];
 export type AssessmentLocale = (typeof ASSESSMENT_LOCALES)[number];
 
 export const DEFAULT_ASSESSMENT_LOCALE: AssessmentLocale = 'en';

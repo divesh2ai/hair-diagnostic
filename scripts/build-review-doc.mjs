@@ -31,6 +31,55 @@ const schema = require(
 const LOCALES = {
   hi: { name: 'Hindi', native: 'हिन्दी', pronoun: 'आप' },
   mr: { name: 'Marathi', native: 'मराठी', pronoun: 'तुम्ही' },
+  pa: { name: 'Punjabi', native: 'ਪੰਜਾਬੀ', pronoun: 'ਤੁਸੀਂ' },
+  te: { name: 'Telugu', native: 'తెలుగు', pronoun: 'మీరు' },
+};
+
+/**
+ * Optional per-locale reviewer note, rendered under "How to review". Reminds the
+ * clinical reviewer which vocabulary decisions were made so they flag the right
+ * things.
+ */
+const REVIEWER_NOTE = {
+  mr: [
+    '> **Note for the Marathi reviewer:** this is a translation from English,',
+    '> not a transliteration of the Hindi pack. Marathi vocabulary is used',
+    '> throughout — केस not बाल, गळणे not झड़ना, डोक्याची त्वचा for scalp. Flag anything',
+    '> that reads as Hindi-influenced.',
+  ],
+  pa: [
+    '> **Note for the Punjabi reviewer:** written in Gurmukhi, never Shahmukhi,',
+    '> in simple conversational Punjabi — ਵਾਲ ਝੜਨਾ for hair fall, ਸਿਰ ਦੀ ਚਮੜੀ for',
+    '> scalp, ਡੈਂਡਰਫ਼ / ਸਿੱਕਰੀ for dandruff. Familiar Indian-English clinical terms',
+    '> (ਹਾਰਮੋਨ, ਥੈਰੇਪੀ, ਹੇਅਰਲਾਈਨ) are kept where they read better. Flag anything',
+    '> that reads as literary or Hindi-influenced.',
+  ],
+  te: [
+    '> **Note for the Telugu reviewer:** clear, modern, patient-friendly Telugu —',
+    '> the way a clinic assistant would explain things — not literary or',
+    '> government-document register. జుట్టు రాలడం for hair fall, తల చర్మం for scalp,',
+    '> చుండ్రు for dandruff. Familiar English-derived terms (హార్మోన్, థెరపీ,',
+    '> హెయిర్‌లైన్) are kept where patients read them more easily. Flag anything that',
+    '> reads as too formal or as a word-for-word English rendering.',
+  ],
+};
+
+/**
+ * Per-locale target-wording flags — spots where the TRANSLATION itself is a
+ * judgement call that a native clinical reviewer should confirm. Distinct from
+ * TRANSLATION_REVIEW_REQUIRED below, which is about the *English source*.
+ */
+const LANGUAGE_REVIEW_REQUIRED = {
+  pa: [
+    ['`scalp` dandruff wording', 'Shipped `ਡੈਂਡਰਫ਼ / ਸਿੱਕਰੀ`. Both terms are understood; confirm which your patients read faster, or keep both.'],
+    ['`scalp` first-use of "scalp"', 'Rendered as `ਸਿਰ ਦੀ ਚਮੜੀ` throughout. Confirm whether a first-use gloss `ਸਕੈਲਪ (ਸਿਰ ਦੀ ਚਮੜੀ)` reads better for your patients.'],
+    ['`grade` Norwood/Ludwig descriptors', 'Scale names are transliterated (ਨੌਰਵੁੱਡ, ਲੁਡਵਿਗ) and only the descriptor is Punjabi. Confirm the anatomical descriptions read naturally.'],
+  ],
+  te: [
+    ['Assessment noun `అంచనా`', 'Used throughout for "assessment". The English loan `అసెస్‌మెంట్` may read clearer to some patients. Pick one and keep it consistent.'],
+    ['`scalp` first-use of "scalp"', 'Rendered as `తల చర్మం` throughout. Confirm whether a first-use gloss `స్కాల్ప్ (తల చర్మం)` reads better.'],
+    ['`grade` Norwood/Ludwig descriptors', 'Scale names are transliterated (నార్వుడ్, లుడ్విగ్) and only the descriptor is Telugu. Confirm the anatomical descriptions read naturally.'],
+  ],
 };
 
 const requested = process.argv.slice(2).filter((a) => !a.startsWith('-'));
@@ -127,11 +176,8 @@ async function buildDoc(locale) {
   push('Indian-English clinical terms retained where they read better; brand names');
   push('never translated (Dr. FACT, HairOS).');
   push();
-  if (locale === 'mr') {
-    push('> **Note for the Marathi reviewer:** this is a translation from English,');
-    push('> not a transliteration of the Hindi pack. Marathi vocabulary is used');
-    push('> throughout — केस not बाल, गळणे not झड़ना, डोक्याची त्वचा for scalp. Flag anything');
-    push('> that reads as Hindi-influenced.');
+  if (REVIEWER_NOTE[locale]) {
+    for (const line of REVIEWER_NOTE[locale]) push(line);
     push();
   }
 
@@ -238,6 +284,24 @@ async function buildDoc(locale) {
   push('- **Action:** do not "tidy" these codes; they are in production data.');
   push();
 
+  const languageFlags = LANGUAGE_REVIEW_REQUIRED[locale];
+  if (languageFlags?.length) {
+    push('---');
+    push();
+    push('## LANGUAGE_REVIEW_REQUIRED');
+    push();
+    push(`Items where the **${meta.name} wording itself** is a judgement call. The`);
+    push('clinical meaning is correct and the answer codes are untouched — these are');
+    push('vocabulary choices a native clinical reviewer should confirm or adjust.');
+    push();
+    for (let i = 0; i < languageFlags.length; i += 1) {
+      const [heading, note] = languageFlags[i];
+      push(`### ${i + 1}. ${heading}`);
+      push();
+      push(`- ${note}`);
+      push();
+    }
+  }
 
   const outPath = resolve(root, `docs/localisation/assessment-${locale}-review.md`);
   mkdirSync(dirname(outPath), { recursive: true });

@@ -4,6 +4,8 @@ import {
   Geist_Mono,
   Fraunces,
   Noto_Sans_Devanagari,
+  Noto_Sans_Gurmukhi,
+  Noto_Sans_Telugu,
   Plus_Jakarta_Sans,
   Inter,
   DM_Serif_Display,
@@ -27,6 +29,8 @@ const fraunces = Fraunces({
   variable: "--font-fraunces",
   subsets: ["latin"],
   axes: ["opsz", "SOFT", "WONK"],
+  // Italic is used for clinician names on the clinic landing page.
+  style: ["normal", "italic"],
 });
 
 const jakarta = Plus_Jakarta_Sans({
@@ -64,6 +68,31 @@ const notoDevanagari = Noto_Sans_Devanagari({
   display: "swap",
 });
 
+// Gurmukhi coverage for the Punjabi patient assessment. Punjabi is written in
+// Gurmukhi, a different Unicode block from Devanagari, so the Hindi/Marathi
+// face above does not cover it — without this, Punjabi silently falls back to a
+// system face (Raavi / Nirmala UI) with inconsistent matra placement. Appended
+// *after* the Latin + Devanagari faces in every stack (see globals.css) so only
+// Gurmukhi codepoints fall through to it.
+const notoGurmukhi = Noto_Sans_Gurmukhi({
+  variable: "--font-gurmukhi",
+  subsets: ["gurmukhi", "latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+// Telugu coverage for the Telugu patient assessment. Telugu is its own Unicode
+// block with heavy use of conjuncts and vowel signs, so correct glyph shaping
+// matters; relying on the OS fallback (Gautami / Noto) leaves rendering
+// inconsistent across devices. Appended after the other faces so only Telugu
+// codepoints resolve to it.
+const notoTelugu = Noto_Sans_Telugu({
+  variable: "--font-telugu",
+  subsets: ["telugu", "latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: "HairOS — AI Hair & Scalp Healthcare",
   description: "Clinical assessment, AI orchestration, and personalized recovery reports.",
@@ -77,7 +106,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} ${jakarta.variable} ${inter.variable} ${dmSerifDisplay.variable} ${notoDevanagari.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} ${jakarta.variable} ${inter.variable} ${dmSerifDisplay.variable} ${notoDevanagari.variable} ${notoGurmukhi.variable} ${notoTelugu.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <AssistantCompanionProvider>

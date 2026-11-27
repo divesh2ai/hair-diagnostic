@@ -73,7 +73,7 @@ export function LanguageGateV3() {
           <h1 className={styles.titleEnglish} lang="en">
             {t('gate.titleEnglish')}
           </h1>
-          <p className={styles.titleNative} lang="hi">
+          <p className={styles.titleNative} lang={selected}>
             {t('gate.titleNative')}
           </p>
         </div>

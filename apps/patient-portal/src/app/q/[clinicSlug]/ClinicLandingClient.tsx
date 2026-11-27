@@ -8,16 +8,15 @@ import { MotionConfig, motion } from 'framer-motion';
 import {
   ArrowRight,
   Atom,
-  Clock,
   FlaskConical,
   Leaf,
-  Lock,
   ScanSearch,
   ShieldCheck,
   Sparkles,
   Stethoscope,
 } from 'lucide-react';
 
+import { ClinicianProfileCard } from '@/components/clinic/ClinicianProfileCard';
 import { LocaleSwitcherV3 } from '@/components/questionnaire/v3';
 import type { ClinicLandingData } from '@/lib/clinics/getClinicLandingData';
 
@@ -88,47 +87,6 @@ function MetricChip({
   );
 }
 
-/**
- * Professional placeholder shown when a clinic has no doctor photo configured,
- * or when the configured photo URL fails to load. Never a broken image.
- */
-function DoctorPhotoFallback() {
-  return (
-    <div
-      className="relative flex aspect-[4/5] w-full items-center justify-center rounded-[1.5rem] border"
-      style={{ borderColor: 'rgba(219,197,140,0.4)', background: 'rgba(8,18,9,0.5)' }}
-    >
-      <Stethoscope className="h-16 w-16" style={{ color: MUTED }} aria-hidden="true" />
-    </div>
-  );
-}
-
-/**
- * Doctor photograph with a safe loading fallback. The src is an arbitrary
- * stored URL (Supabase storage); if it is invalid, deleted, or unreachable the
- * `onError` handler swaps in the professional placeholder instead of leaving a
- * broken image. Mounted with a `key` of its src by the parent, so each clinic's
- * photo gets its own fresh attempt.
- */
-function DoctorPhoto({ src, alt }: { src: string; alt: string }) {
-  const [failed, setFailed] = useState(false);
-
-  if (failed) {
-    return <DoctorPhotoFallback />;
-  }
-
-  return (
-    /* eslint-disable-next-line @next/next/no-img-element */
-    <img
-      src={src}
-      alt={alt}
-      onError={() => setFailed(true)}
-      className="relative aspect-[4/5] w-full rounded-[1.5rem] border object-cover object-top"
-      style={{ borderColor: 'rgba(219,197,140,0.4)' }}
-    />
-  );
-}
-
 /** A branch the patient can start under. Slug is the QR handle. */
 export interface BranchOption {
   id: string;
@@ -192,8 +150,6 @@ export default function ClinicLandingClient({
     setClinicData,
     reset,
   ]);
-
-  const doctorPhotoUrl = clinic.leadDoctor?.photoUrl ?? null;
 
   const startAssessment = () => {
     // Generic URL with more than one branch: ask first, then start. A patient
@@ -399,129 +355,28 @@ export default function ClinicLandingClient({
 
       {/* ── YOUR DOCTOR ─────────────────────────────────────────── */}
       {/*
-        Personalized, premium doctor introduction. Replaces the old generic
-        "How It Works" explainer. Everything here is driven by the clinic's
-        own resolved lead doctor (isPrimary first, else oldest active — see
-        getClinicLandingData), so each clinic shows its own clinician and
-        never another clinic's. Falls back gracefully when a photo or profile
-        has not been configured.
+        Personalized doctor introduction, driven by the clinic's own resolved
+        lead doctor (see getClinicLandingData) so each clinic shows its own
+        clinician. Tressez uses the royal-blue theme; others keep forest green.
       */}
-      <section id="about" className="relative py-24" style={{ background: DEEP }}>
-        <div className="mx-auto w-full max-w-6xl px-6">
-          <motion.div
-            {...fadeUp}
-            className="relative grid gap-10 overflow-hidden rounded-[2rem] border p-7 sm:p-10 md:grid-cols-[0.82fr_1fr] md:items-center md:gap-14 md:p-14"
-            style={{ borderColor: LINE, background: PANEL }}
-          >
-            <div
-              className="pointer-events-none absolute -right-32 -top-32 h-72 w-72 rounded-full blur-3xl"
-              style={{ background: 'rgba(217,188,122,0.1)' }}
-              aria-hidden="true"
-            />
-
-            {/* Doctor photograph — the primary visual element */}
-            <div className="relative mx-auto w-full max-w-[320px] md:mx-0">
-              <div
-                className="pointer-events-none absolute -inset-3 rounded-[1.75rem] blur-2xl"
-                style={{ background: 'rgba(217,188,122,0.12)' }}
-                aria-hidden="true"
-              />
-              {doctorPhotoUrl ? (
-                /*
-                  Keyed by the URL so a client-side navigation to another
-                  clinic remounts the photo and re-attempts its own image
-                  rather than inheriting the previous clinic's failure state.
-                */
-                <DoctorPhoto
-                  key={doctorPhotoUrl}
-                  src={doctorPhotoUrl}
-                  alt={clinic.leadDoctor?.name ?? clinic.name}
-                />
-              ) : (
-                <DoctorPhotoFallback />
-              )}
-            </div>
-
-            {/* Doctor identity + assessment CTA */}
-            <div className="relative min-w-0 text-center md:text-left">
-              <p className="text-[10.5px] font-semibold uppercase tracking-[0.3em]" style={{ color: GOLD }}>
-                — Your Doctor —
-              </p>
-              <h2
-                className="mt-4 font-[family-name:var(--font-fraunces)] text-[32px] font-medium leading-tight md:text-[44px]"
-                style={{ color: CREAM }}
-              >
-                {clinic.leadDoctor?.name ?? clinic.name}
-              </h2>
-
-              {clinic.leadDoctor?.credentials && (
-                <p className="mt-2 text-[12px] uppercase tracking-[0.18em]" style={{ color: GOLD }}>
-                  {clinic.leadDoctor.credentials}
-                </p>
-              )}
-              {clinic.leadDoctor?.specialization && (
-                <p className="mt-2 text-[15px]" style={{ color: MUTED }}>
-                  {clinic.leadDoctor.specialization}
-                </p>
-              )}
-
-              <p className="mt-3 text-[12.5px] font-semibold uppercase tracking-[0.2em]" style={{ color: GOLD_SOFT }}>
-                {clinic.name}
-              </p>
-
-              {clinic.leadDoctor?.bio && (
-                <p className="mx-auto mt-5 max-w-xl text-[14.5px] leading-[1.75] md:mx-0" style={{ color: MUTED }}>
-                  {clinic.leadDoctor.bio}
-                </p>
-              )}
-
-              {clinic.tagline && (
-                <p className="mx-auto mt-5 max-w-xl text-[14px] italic leading-relaxed md:mx-0" style={{ color: MUTED }}>
-                  &ldquo;{clinic.tagline}&rdquo;
-                </p>
-              )}
-
-              {clinic.address && (
-                <p className="mt-4 text-[11px] uppercase tracking-[0.18em]" style={{ color: 'rgba(214,222,208,0.4)' }}>
-                  {clinic.address}
-                </p>
-              )}
-
-              <div className="mt-8 flex justify-center md:justify-start">
-                <button
-                  type="button"
-                  onClick={startAssessment}
-                  className="group inline-flex items-center gap-3 rounded-full px-8 py-4 text-[14.5px] font-semibold transition-all hover:-translate-y-0.5"
-                  style={{
-                    background: `linear-gradient(135deg, ${GOLD_SOFT} 0%, ${GOLD} 100%)`,
-                    color: '#1A2415',
-                    boxShadow: '0 18px 50px -14px rgba(217,188,122,0.55)',
-                  }}
-                >
-                  Start My Hair Assessment
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                </button>
-              </div>
-
-              <div
-                className="mt-7 flex flex-wrap items-center justify-center gap-2.5 text-[11px] md:justify-start"
-                style={{ color: MUTED }}
-              >
-                <span className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5" style={{ borderColor: LINE }}>
-                  <Clock className="h-3 w-3" style={{ color: GOLD }} aria-hidden="true" />
-                  ~3 minutes
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5" style={{ borderColor: LINE }}>
-                  <Lock className="h-3 w-3" style={{ color: GOLD }} aria-hidden="true" />
-                  Private &amp; encrypted
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5" style={{ borderColor: LINE }}>
-                  <Stethoscope className="h-3 w-3" style={{ color: GOLD }} aria-hidden="true" />
-                  Clinician-reviewed
-                </span>
-              </div>
-            </div>
-          </motion.div>
+      <section
+        id="about"
+        className="relative py-24"
+        style={
+          clinic.profileTheme === 'royal'
+            ? { background: 'linear-gradient(180deg, #081209 0%, #070D33 18%, #070D33 82%, #081209 100%)' }
+            : { background: DEEP }
+        }
+      >
+        <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+          <ClinicianProfileCard
+            theme={clinic.profileTheme}
+            clinicName={clinic.name}
+            clinicAddress={clinic.address}
+            clinicTagline={clinic.tagline}
+            doctor={clinic.leadDoctor}
+            onStartAssessment={startAssessment}
+          />
         </div>
       </section>
 
