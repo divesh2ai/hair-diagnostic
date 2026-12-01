@@ -3,6 +3,7 @@
  *
  *   Dr. Sonia Mangal  — Myra Skin & Hair Solutions        /q/myra-skin-hair-solutions
  *   Dr. Alka Goel     — Dr Alka Goel Skin & Laser Clinic  /q/dr-alka-goel-skin-laser-clinic
+ *   Dr. Indu Ballani  — Ballani Skin Aesthetics           /q/ballani-skin-aesthetics
  *
  * ── Data only ───────────────────────────────────────────────────────────────
  * The patient landing page, questionnaire, clinical pipeline, doctor dashboard,
@@ -70,6 +71,16 @@ export const CLINICS: readonly NewClinic[] = [
     doctor: "Dr. Alka Goel",
     clinicName: "Dr Alka Goel Skin & Laser Clinic",
     slug: "dr-alka-goel-skin-laser-clinic",
+  },
+  {
+    // Replaces the switched-off "Ballani Skin Aesthetics (Staging QA)" fixture
+    // as the real staging clinic. The fixture is left in place; only its
+    // placeholder doctor's email was released (it is unique, and Dr. Ballani's
+    // Google login now lives on this row). Her email comes from the contacts
+    // file, never from source.
+    doctor: "Dr. Indu Ballani",
+    clinicName: "Ballani Skin Aesthetics",
+    slug: "ballani-skin-aesthetics",
   },
 ];
 
